@@ -13,17 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     env:
       VITE_BASE_PATH: /tc-news/
     permissions:
       contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      pages: read
+    outputs:
+      artifact: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
       - name: Checkout repository
@@ -63,11 +61,45 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
+      # Unique artifact name per attempt: re-runs keep earlier attempts'
+      # artifacts in the run, and deploy-pages fails when several share a name.
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: ./dist
+
+  # Deploy is its own job, as in GitHub's Pages starter workflows.
+  # deploy-pages looks the artifact up through the Actions API, which can
+  # report none for a few seconds after the upload; the wait step below
+  # polls that same API so the deploy never starts before it is listed.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ needs.build.outputs.artifact }}
+        run: |
+          for i in $(seq 1 24); do
+            n=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=$ARTIFACT" --jq .total_count || echo 0)
+            [ "$n" -gt 0 ] && exit 0
+            echo "Artifact $ARTIFACT not listed yet (try $i)"
+            sleep 5
+          done
+          echo "::error::Artifact $ARTIFACT was not listed after 2 minutes"
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact }}
