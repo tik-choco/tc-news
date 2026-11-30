@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { encode, EVENT_RAW } from "@tik-choco/mistai";
+import { createRoomConsumers, encode, EVENT_RAW } from "@tik-choco/mistai";
+vi.mock("@tik-choco/mistai", async importOriginal => {
+  const actual = await importOriginal<typeof import("@tik-choco/mistai")>();
+  return { ...actual, createRoomConsumers: vi.fn(actual.createRoomConsumers) };
+});
+
 const transport = vi.hoisted(() => ({
   join: vi.fn<(...args: unknown[]) => Promise<void>>(), leave: vi.fn(), send: vi.fn(),
   event: undefined as undefined | ((type: number, from: string, payload: unknown, room?: string) => void),
@@ -15,6 +20,10 @@ beforeEach(() => {
   transport.get.mockResolvedValue({ joinRoomAsync: transport.join, leaveRoom: transport.leave, sendMessage: transport.send });
 });
 describe("news multi-room adapter", () => {
+  it("enables failover by default for room consumers", async () => {
+    const { createMistNode } = await import("./network");
+    expect(createRoomConsumers).toHaveBeenCalledWith(createMistNode, expect.objectContaining({ retry: true }));
+  });
   it("shares one news node while isolating events, sends, leaves and rejoining", async () => {
     const { rooms } = await import("./network");
     const first = rooms.roomConsumer("first"), second = rooms.roomConsumer("second");

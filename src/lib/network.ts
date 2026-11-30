@@ -29,4 +29,4 @@ function newsNode(): MistNodeLike {
 }
 
 export const createMistNode = createSharedNodeScope(newsNode);
-export const rooms = createRoomConsumers(createMistNode, { nodeIdStorageKey: NODE_ID_STORAGE_KEY });
+export const rooms = createRoomConsumers(createMistNode, { nodeIdStorageKey: NODE_ID_STORAGE_KEY, retry: true });
