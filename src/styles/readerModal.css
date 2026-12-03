@@ -170,6 +170,10 @@
   min-width: 0;
 }
 
+.reader-modal-close + .reader-modal-body {
+  padding-top: var(--space-6);
+}
+
 @media (max-width: 640px) {
   .reader-modal-overlay {
     padding: var(--space-3);

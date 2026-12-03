@@ -15,9 +15,8 @@
 // overlay, and the panel is role="dialog".
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
-import { Gauge, Languages, MessageSquare, MessagesSquare, Share2, Trash2, X } from "lucide-preact";
+import { Gauge, Languages, MessageSquare, MessagesSquare, Share2, Trash2 } from "lucide-preact";
 import type { NewsArticle } from "../types";
-import { ArticleReader } from "./ArticleReader";
 import { EvaluationPanel } from "./EvaluationPanel";
 import { ReactionBar } from "./ReactionBar";
 import { LOCALE_LABELS, useLocale, useT, type Locale } from "../lib/i18n";
@@ -30,7 +29,7 @@ import { isCancelError } from "../lib/jobQueue";
 import { useTranslationProgress } from "../hooks/useTranslationProgress";
 import { LanguagePicker } from "./LanguagePicker";
 import "../styles/components.css";
-import "../styles/readerModal.css";
+import { ArticleReaderDialog } from "./ArticleReaderDialog";
 
 type BusyAction = "room" | "chat" | null;
 
@@ -126,23 +125,6 @@ export function ArticleReaderModal(props: {
   }, [article.id]);
 
   useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, []);
-
-  useEffect(() => {
     return () => {
       if (chatNoticeTimer.current !== undefined) window.clearTimeout(chatNoticeTimer.current);
       if (categoryNoticeTimer.current !== undefined) window.clearTimeout(categoryNoticeTimer.current);
@@ -226,158 +208,137 @@ export function ArticleReaderModal(props: {
   }
 
   return (
-    <div class="reader-modal-overlay" onClick={onClose}>
-      <div
-        class="reader-modal-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label={article.title || t("articles.untitledArticle")}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          class="reader-modal-close"
-          onClick={onClose}
-          title={t("common.close")}
-          aria-label={t("common.close")}
-        >
-          <X size={18} />
-        </button>
-
-        <div class="reader-modal-toolbar">
-          <div class="reader-modal-toolbar-actions">
-            <ReactionBar targetId={article.id} />
-            {latestEval ? (
-              <button
-                type="button"
-                class="reader-modal-eval-score-btn"
-                title={t("articles.evalScope")}
-                aria-expanded={panelOpen}
-                onClick={() => setPanelOpen((open) => !open)}
-              >
-                <span class="eval-score-pill">
-                  {t("articles.evalScoreLabel", { score: Math.round(latestEval.overallScore) })}
-                </span>
-              </button>
-            ) : null}
+    <ArticleReaderDialog article={displayArticle} onClose={onClose}>
+      <div class="reader-modal-toolbar">
+        <div class="reader-modal-toolbar-actions">
+          <ReactionBar targetId={article.id} />
+          {latestEval ? (
+            <button
+              type="button"
+              class="reader-modal-eval-score-btn"
+              title={t("articles.evalScope")}
+              aria-expanded={panelOpen}
+              onClick={() => setPanelOpen((open) => !open)}
+            >
+              <span class="eval-score-pill">
+                {t("articles.evalScoreLabel", { score: Math.round(latestEval.overallScore) })}
+              </span>
+            </button>
+          ) : null}
+          <button
+            type="button"
+            class="btn btn-ghost"
+            disabled={evaluatingId === article.id}
+            onClick={() => void handleEvaluate()}
+          >
+            <Gauge size={14} />
+            {evaluatingId === article.id ? t("articles.evaluating") : t("articles.evaluate")}
+          </button>
+          <LanguagePicker
+            value={targetLang}
+            onChange={(lang) => {
+              setTargetLang(lang);
+              // Switching target language jumps straight to that
+              // language's cached translation if one exists; otherwise
+              // falls back to the original (mirrors selectArticle's
+              // showTranslated reset elsewhere in this file).
+              setShowTranslated(getTranslation(article.id, lang) !== null);
+            }}
+            disabled={translatingId === article.id || !!liveProgress}
+          />
+          {needsTranslation && !cachedTranslation ? (
             <button
               type="button"
               class="btn btn-ghost"
-              disabled={evaluatingId === article.id}
-              onClick={() => void handleEvaluate()}
-            >
-              <Gauge size={14} />
-              {evaluatingId === article.id ? t("articles.evaluating") : t("articles.evaluate")}
-            </button>
-            <LanguagePicker
-              value={targetLang}
-              onChange={(lang) => {
-                setTargetLang(lang);
-                // Switching target language jumps straight to that
-                // language's cached translation if one exists; otherwise
-                // falls back to the original (mirrors selectArticle's
-                // showTranslated reset elsewhere in this file).
-                setShowTranslated(getTranslation(article.id, lang) !== null);
-              }}
+              // Disabled both for this modal's own in-flight request
+              // (translatingId) and for a job started elsewhere on the
+              // same article×locale (liveProgress) — the queue dedups by
+              // kind+targetId+lang regardless, but this avoids the button
+              // looking clickable while a job is already running.
               disabled={translatingId === article.id || !!liveProgress}
-            />
-            {needsTranslation && !cachedTranslation ? (
-              <button
-                type="button"
-                class="btn btn-ghost"
-                // Disabled both for this modal's own in-flight request
-                // (translatingId) and for a job started elsewhere on the
-                // same article×locale (liveProgress) — the queue dedups by
-                // kind+targetId+lang regardless, but this avoids the button
-                // looking clickable while a job is already running.
-                disabled={translatingId === article.id || !!liveProgress}
-                onClick={() => void handleTranslate()}
-              >
-                <Languages size={14} />
-                {translatingId === article.id || liveProgress
-                  ? t("translate.translating")
-                  : partialTranslation
-                    ? t("translate.resume")
-                    : t("translate.translate")}
-              </button>
-            ) : null}
-            {liveProgress && !cachedTranslation ? (
-              <span class="badge">
-                {liveProgress.totalChunks > 0
-                  ? t("translate.translatingProgress", {
-                      done: String(liveProgress.doneChunks),
-                      total: String(liveProgress.totalChunks),
-                    })
-                  : t("translate.translating")}
-              </span>
-            ) : null}
-            {cachedTranslation ? (
-              <button type="button" class="btn btn-ghost" onClick={() => setShowTranslated((v) => !v)}>
-                <Languages size={14} />
-                {showTranslated ? t("translate.showOriginal") : t("translate.showTranslated")}
-              </button>
-            ) : null}
-            {showTranslated && cachedTranslation ? (
-              <span class="badge">{t("translate.translatedBadge", { lang: LOCALE_LABELS[targetLang] })}</span>
-            ) : null}
-          </div>
-          <div class="reader-modal-toolbar-actions">
-            <a class="reader-modal-chat-link" href={chatUrl(chatRoomId)} target="_blank" rel="noopener">
-              <MessagesSquare size={14} /> {t("common.openInChat")}
-            </a>
-            <button
-              type="button"
-              class={`icon-btn${busyAction === "room" ? " loading" : ""}`}
-              title={t("articles.shareToRoom")}
-              aria-label={t("articles.shareToRoom")}
-              disabled={busyAction === "room"}
-              onClick={() => void handleShareRoom()}
+              onClick={() => void handleTranslate()}
             >
-              <Share2 size={15} />
+              <Languages size={14} />
+              {translatingId === article.id || liveProgress
+                ? t("translate.translating")
+                : partialTranslation
+                  ? t("translate.resume")
+                  : t("translate.translate")}
             </button>
-            <button
-              type="button"
-              class={`icon-btn${busyAction === "chat" ? " loading" : ""}`}
-              title={t("articles.shareToChat")}
-              aria-label={t("articles.shareToChat")}
-              disabled={busyAction === "chat"}
-              onClick={() => void handleShareChat()}
-            >
-              <MessageSquare size={15} />
+          ) : null}
+          {liveProgress && !cachedTranslation ? (
+            <span class="badge">
+              {liveProgress.totalChunks > 0
+                ? t("translate.translatingProgress", {
+                    done: String(liveProgress.doneChunks),
+                    total: String(liveProgress.totalChunks),
+                  })
+                : t("translate.translating")}
+            </span>
+          ) : null}
+          {cachedTranslation ? (
+            <button type="button" class="btn btn-ghost" onClick={() => setShowTranslated((v) => !v)}>
+              <Languages size={14} />
+              {showTranslated ? t("translate.showOriginal") : t("translate.showTranslated")}
             </button>
-            <button
-              type="button"
-              class="icon-btn danger"
-              title={t("common.delete")}
-              aria-label={t("common.delete")}
-              onClick={handleDelete}
-            >
-              <Trash2 size={15} />
-            </button>
-          </div>
+          ) : null}
+          {showTranslated && cachedTranslation ? (
+            <span class="badge">{t("translate.translatedBadge", { lang: LOCALE_LABELS[targetLang] })}</span>
+          ) : null}
         </div>
-
-        {chatNotice ? (
-          <div class="reader-modal-chat-notice">
-            <span>{t("articles.sentToChat")}</span>
-            <a href={chatUrl(chatRoomId)} target="_blank" rel="noopener">
-              {t("articles.openInChatLink")}
-            </a>
-          </div>
-        ) : null}
-        {categoryNotice ? (
-          <div class="reader-modal-chat-notice">
-            <span>{categoryNotice}</span>
-          </div>
-        ) : null}
-        {evalError ? <p class="reader-modal-eval-error">{evalError}</p> : null}
-        {translateError ? <p class="reader-modal-eval-error">{translateError}</p> : null}
-        {panelOpen && latestEval ? <EvaluationPanel record={latestEval} onClose={() => setPanelOpen(false)} /> : null}
-
-        <div class="reader-modal-body">
-          <ArticleReader article={displayArticle} />
+        <div class="reader-modal-toolbar-actions">
+          <a class="reader-modal-chat-link" href={chatUrl(chatRoomId)} target="_blank" rel="noopener">
+            <MessagesSquare size={14} /> {t("common.openInChat")}
+          </a>
+          <button
+            type="button"
+            class={`icon-btn${busyAction === "room" ? " loading" : ""}`}
+            title={t("articles.shareToRoom")}
+            aria-label={t("articles.shareToRoom")}
+            disabled={busyAction === "room"}
+            onClick={() => void handleShareRoom()}
+          >
+            <Share2 size={15} />
+          </button>
+          <button
+            type="button"
+            class={`icon-btn${busyAction === "chat" ? " loading" : ""}`}
+            title={t("articles.shareToChat")}
+            aria-label={t("articles.shareToChat")}
+            disabled={busyAction === "chat"}
+            onClick={() => void handleShareChat()}
+          >
+            <MessageSquare size={15} />
+          </button>
+          <button
+            type="button"
+            class="icon-btn danger"
+            title={t("common.delete")}
+            aria-label={t("common.delete")}
+            onClick={handleDelete}
+          >
+            <Trash2 size={15} />
+          </button>
         </div>
       </div>
-    </div>
+
+      {chatNotice ? (
+        <div class="reader-modal-chat-notice">
+          <span>{t("articles.sentToChat")}</span>
+          <a href={chatUrl(chatRoomId)} target="_blank" rel="noopener">
+            {t("articles.openInChatLink")}
+          </a>
+        </div>
+      ) : null}
+      {categoryNotice ? (
+        <div class="reader-modal-chat-notice">
+          <span>{categoryNotice}</span>
+        </div>
+      ) : null}
+      {evalError ? <p class="reader-modal-eval-error">{evalError}</p> : null}
+      {translateError ? <p class="reader-modal-eval-error">{translateError}</p> : null}
+      {panelOpen && latestEval ? <EvaluationPanel record={latestEval} onClose={() => setPanelOpen(false)} /> : null}
+
+    </ArticleReaderDialog>
   );
 }

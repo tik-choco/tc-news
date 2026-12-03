@@ -390,6 +390,7 @@ export const fr: Messages = {
     back: "Retour",
     next: "Suivant",
     start: "Lire les actualités",
+    readSample: "Lire un exemple d’article",
     setupCreation: "Configurer la création d'articles",
     saveAndNext: "Enregistrer et continuer",
     finish: "Terminer",

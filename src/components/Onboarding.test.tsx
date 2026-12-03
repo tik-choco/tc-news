@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render } from "@testing-library/preact";
+import { cleanup, fireEvent, render, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
 import { emptyLlmConfig, LLM_CONFIG_KEY } from "../lib/llmConfig";
@@ -33,6 +33,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("Onboarding", () => {
@@ -47,6 +48,37 @@ describe("Onboarding", () => {
     expect(view.onClose).not.toHaveBeenCalled();
     expect(view.onSettingsChange).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it("opens the bundled article offline and returns to onboarding without writing data", () => {
+    const fetch = vi.fn(() => Promise.reject(new Error("Network blocked")));
+    vi.stubGlobal("fetch", fetch);
+    const write = vi.spyOn(localStorage, "setItem");
+    const view = renderOnboarding();
+    const sample = view.getByRole("button", { name: "サンプル記事を読む" });
+
+    sample.focus();
+    fireEvent.click(sample);
+
+    const dialog = view.getByRole("dialog", { name: "サンプル記事 / Sample article / 示例文章" });
+    const reader = within(within(dialog).getByRole("article"));
+    expect(reader.getByText(/雨が降り出すと/)).toBeTruthy();
+    expect(reader.getByText(/When it started to rain/)).toBeTruthy();
+    expect(reader.getByText(/下起雨时/)).toBeTruthy();
+    expect(view.getAllByRole("dialog")).toHaveLength(1);
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "閉じる" }));
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(view.queryByRole("article")).toBeNull();
+    expect(view.getByRole("dialog", { name: "はじめてのセットアップ" })).toBeTruthy();
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "サンプル記事を読む" }));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(0);
+    expect(view.onStartReading).not.toHaveBeenCalled();
+    expect(view.onClose).not.toHaveBeenCalled();
+    expect(view.onSettingsChange).not.toHaveBeenCalled();
   });
 
   it("reopens existing connection values and allows closing without saving edits", () => {

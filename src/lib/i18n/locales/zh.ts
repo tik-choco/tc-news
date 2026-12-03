@@ -376,6 +376,7 @@ export const zh: Messages = {
     back: "上一步",
     next: "下一步",
     start: "阅读新闻",
+    readSample: "阅读示例文章",
     setupCreation: "设置文章创作",
     saveAndNext: "保存并继续",
     finish: "完成",

@@ -3,7 +3,7 @@
 // skippable, and leaving counts as "done" — the caller owns the flag via
 // `onStartReading` and `onClose` (see lib/onboarding.ts), and the
 // settings screen can re-open this component any time afterwards.
-import { useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +26,8 @@ import { updateLlmConfig } from "../lib/llmConfigStore";
 import { requestChatCompletion } from "../lib/llm";
 import { ModelField } from "../views/SettingsView";
 import { useT } from "../lib/i18n";
+import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
+import { ArticleReaderDialog } from "./ArticleReaderDialog";
 import "../styles/onboarding.css";
 
 const SETUP_STEPS = ["llm", "name", "tour"] as const;
@@ -60,6 +62,17 @@ export function Onboarding(props: {
 }) {
   const t = useT();
   const [step, setStep] = useState<OnboardingStep>("welcome");
+
+  const [showSample, setShowSample] = useState(false);
+  const sampleButton = useRef<HTMLButtonElement>(null);
+  const restoreSampleFocus = useRef(false);
+
+  useLayoutEffect(() => {
+    if (!showSample && restoreSampleFocus.current) {
+      sampleButton.current?.focus();
+      restoreSampleFocus.current = false;
+    }
+  }, [showSample]);
 
   // LLM draft starts from the shared config's current default preset so
   // re-running the wizard shows (and edits) the real current connection
@@ -140,6 +153,19 @@ export function Onboarding(props: {
   function handleNameNext() {
     props.onSettingsChange({ ...props.settings, userName: name.trim() });
     setStep("tour");
+  }
+
+  if (showSample) {
+    return (
+      <ArticleReaderDialog
+        article={SAMPLE_ARTICLE}
+        focusClose
+        onClose={() => {
+          restoreSampleFocus.current = true;
+          setShowSample(false);
+        }}
+      />
+    );
   }
 
   return (
@@ -326,6 +352,9 @@ export function Onboarding(props: {
                 <button class="ob-btn ob-btn-accent" type="button" onClick={props.onStartReading}>
                   <Newspaper size={16} />
                   {t("onboarding.start")}
+                </button>
+                <button ref={sampleButton} class="ob-btn" type="button" onClick={() => setShowSample(true)}>
+                  {t("onboarding.readSample")}
                 </button>
                 <button class="ob-btn" type="button" onClick={() => setStep("llm")}>
                   {t("onboarding.setupCreation")}

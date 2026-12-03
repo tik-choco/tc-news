@@ -378,6 +378,7 @@ export const ko: Messages = {
     back: "이전",
     next: "다음",
     start: "뉴스 읽기",
+    readSample: "예시 기사 읽기",
     setupCreation: "기사 작성 설정",
     saveAndNext: "저장하고 계속",
     finish: "완료",
