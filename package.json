@@ -26,6 +26,7 @@
     "@testing-library/preact": "^3.2.4",
     "@types/node": "^24.13.2",
     "@vitest/ui": "^4.1.9",
+    "axe-core": "^4.14.1",
     "dotenv": "^16.4.7",
     "happy-dom": "^20.10.6",
     "typescript": "~6.0.2",

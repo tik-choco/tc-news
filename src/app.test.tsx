@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/preact";
-import { afterEach, expect, it, vi } from "vitest";
+import axe from "axe-core";
+import type { Window as HappyWindow } from "happy-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app";
 import { useNewsRoom } from "./hooks/useNewsRoom";
 import { LocaleProvider } from "./lib/i18n";
@@ -38,6 +40,31 @@ afterEach(() => {
   localStorage.clear();
   history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
+});
+
+describe.each([
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+])("first-run welcome at $width × $height", ({ width, height }) => {
+  const { happyDOM } = window as unknown as HappyWindow;
+  const originalViewport = { width: window.innerWidth, height: window.innerHeight };
+  afterEach(() => happyDOM.setViewport(originalViewport));
+
+  it.each(Object.entries({ ja, en, zh }))("passes axe checks in %s", async (locale, messages) => {
+    stubRoom({});
+    happyDOM.setViewport({ width, height });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    localStorage.setItem("tc-news:locale", locale);
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+    view.getByRole("heading", { name: messages.onboarding.welcomeTitle });
+    const { violations } = await axe.run(view.container, {
+      // Colour contrast requires browser rendering and is checked manually.
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))
+      .toEqual([]);
+  });
 });
 
 it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Everyone (%s)", (locale, messages) => {
