@@ -13,8 +13,10 @@ export function AgentToolsSettings({ enabled, updateEnabled, provider, status }:
   async function run(operation: () => Promise<void>) {
     setBusy(true);
     setFailed(false);
-    setCode("");
-    try { await operation(); }
+    try {
+      await operation();
+      setCode("");
+    }
     catch { setFailed(true); }
     finally { setBusy(false); }
   }
