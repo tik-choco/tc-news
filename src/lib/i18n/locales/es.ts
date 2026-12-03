@@ -70,7 +70,7 @@ export const es: Messages = {
     removeFromSelection: "Anular selección",
     homeArticlesHeading: "Tus artículos",
     manageFeeds: "Añadir y gestionar fuentes",
-    starterIntro: "tc-news reúne las últimas noticias de tus fuentes favoritas.",
+    starterIntro: "TC News reúne las últimas noticias de tus fuentes favoritas.",
     starterAdd: "Añadir fuentes para empezar",
     starterOwn: "Añadir tu propia fuente",
     starterLoading: "Buscando las últimas noticias…",

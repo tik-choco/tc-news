@@ -141,6 +141,9 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     expect(fetch).not.toHaveBeenCalled();
 
     if (!hasReceived) {
+      const intro = view.getByText(messages.feed.starterIntro);
+      expect(intro.textContent).toContain("TC News");
+      expect(view.container.textContent).not.toContain("tc-news");
       fireEvent.click(view.getByRole("link", { name: messages.feed.starterOwn }));
       const field = view.getByPlaceholderText(messages.feed.urlPlaceholder);
       await waitFor(() => expect(document.activeElement).toBe(field));

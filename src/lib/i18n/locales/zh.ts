@@ -67,7 +67,7 @@ export const zh: Messages = {
     removeFromSelection: "取消选择",
     homeArticlesHeading: "你的文章",
     manageFeeds: "添加和管理订阅源",
-    starterIntro: "tc-news 将你喜欢的新闻来源的最新报道汇集在一起。",
+    starterIntro: "TC News 将你喜欢的新闻来源的最新报道汇集在一起。",
     starterAdd: "添加推荐订阅源",
     starterOwn: "添加自己的订阅源",
     starterLoading: "正在获取最新新闻…",

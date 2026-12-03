@@ -69,7 +69,7 @@ export const fr: Messages = {
     removeFromSelection: "Désélectionner",
     homeArticlesHeading: "Vos articles",
     manageFeeds: "Ajouter et gérer les flux",
-    starterIntro: "tc-news rassemble les dernières actualités de vos sources préférées.",
+    starterIntro: "TC News rassemble les dernières actualités de vos sources préférées.",
     starterAdd: "Ajouter des flux pour commencer",
     starterOwn: "Ajouter votre propre flux",
     starterLoading: "Récupération des dernières actualités…",

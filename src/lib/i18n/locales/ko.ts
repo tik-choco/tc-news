@@ -67,7 +67,7 @@ export const ko: Messages = {
     removeFromSelection: "선택 해제",
     homeArticlesHeading: "내 기사",
     manageFeeds: "피드 등록·관리",
-    starterIntro: "tc-news에서 즐겨 찾는 뉴스 출처의 최신 기사를 한곳에서 읽을 수 있습니다.",
+    starterIntro: "TC News에서 즐겨 찾는 뉴스 출처의 최신 기사를 한곳에서 읽을 수 있습니다.",
     starterAdd: "추천 피드 추가",
     starterOwn: "내 피드 추가",
     starterLoading: "최신 뉴스를 가져오는 중…",
