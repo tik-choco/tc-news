@@ -22,6 +22,8 @@ https://tik-choco.github.io/tc-news/
 
 Turn off **Enable MCP tools** to pause publication and keep the pairing for later. Select **Unpair** to forget the gateway pairing.
 
+To use articles in another app, approve both apps in the same MCP gateway and select an article in your MCP client. Pass only the fields needed for the intended use, such as the title, summary, source, and article link. For feed articles, use the subscription label as the source. Some saved articles have no link, so choose an operation that accepts an article without one.
+
 ## Development
 
 ```sh
