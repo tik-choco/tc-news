@@ -39,6 +39,7 @@ import { readHash, writeHash, onHashChange } from "./lib/hashRoute";
 import { useTheme } from "./hooks/useTheme";
 import { useNetworkProviderHost } from "./hooks/useNetworkProviderHost";
 import { useNewsRoom } from "./hooks/useNewsRoom";
+import { useNewsRoomRecovery } from "./hooks/useNewsRoomRecovery";
 import { useUnreadShared } from "./hooks/useUnreadShared";
 import { ensureDidIdentity } from "./crypto/didIdentity";
 import { publishArticleToChat } from "./lib/chatShare";
@@ -178,11 +179,10 @@ export function App() {
   // The private room *is* the global room when the user pointed settings.roomId
   // at it directly — avoid double-joining by disabling this hook in that case
   // (useNewsRoom resets to the empty/disconnected shape when enabled=false).
-  const globalRoom = useNewsRoom(
-    GLOBAL_ARTICLES_ROOM_ID,
-    displayName,
-    settings.roomId !== GLOBAL_ARTICLES_ROOM_ID,
-  );
+  const globalRoomEnabled = settings.roomId !== GLOBAL_ARTICLES_ROOM_ID;
+  const globalRoom = useNewsRoom(GLOBAL_ARTICLES_ROOM_ID, displayName, globalRoomEnabled);
+  useNewsRoomRecovery(settings.roomId, { connected, joinFailed, retryJoin });
+  useNewsRoomRecovery(GLOBAL_ARTICLES_ROOM_ID, globalRoom, globalRoomEnabled);
 
   // Programs from both rooms merge into one list for the Shared/Program tabs
   // (room first, so the private-room copy wins over the global re-publish).

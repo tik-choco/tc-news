@@ -26,13 +26,16 @@ const sharedArticle: NewsArticle = {
 
 function stubRoom(state: Partial<ReturnType<typeof useNewsRoom>>) {
   const retryJoin = vi.fn();
-  vi.mocked(useNewsRoom).mockReturnValue({
+  const room = {
     sharedArticles: [], sharedPrograms: [], sharedFeeds: [], peers: 0,
     connected: false, joinFailed: false, retryJoin,
     share: vi.fn(), shareTranslation: vi.fn(), shareProgram: vi.fn(),
     shareProgramTranslation: vi.fn(), sendReaction: vi.fn(), sendView: vi.fn(), shareFeed: vi.fn(),
     ...state,
-  });
+  };
+  vi.mocked(useNewsRoom).mockImplementation((_roomId, _name, enabled) =>
+    enabled === undefined ? room : { ...room, connected: false, joinFailed: false },
+  );
   return retryJoin;
 }
 
@@ -41,6 +44,8 @@ afterEach(() => {
   localStorage.clear();
   history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe.each([
@@ -121,4 +126,62 @@ it.each<[Partial<ReturnType<typeof useNewsRoom>>, string]>([
   expect(view.queryByText(en.shared.joinFailed)).toBeNull();
   expect(view.queryByRole("button", { name: en.feed.starterRetry })).toBeNull();
   expect(view.queryByRole("link", { name: en.onboarding.readSample })).toBeNull();
+});
+
+describe("automatic room recovery", () => {
+  function renderRecovery(state: Partial<ReturnType<typeof useNewsRoom>>) {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const retryJoin = stubRoom(state);
+    return { ...render(<LocaleProvider><App /></LocaleProvider>), retryJoin, visibility };
+  }
+
+  it("backs off after coming online and caps the delay at 30 seconds", () => {
+    const { retryJoin, visibility } = renderRecovery({ joinFailed: true });
+    vi.advanceTimersByTime(30_000);
+    expect(retryJoin).not.toHaveBeenCalled();
+
+    fireEvent(window, new Event("online"));
+    visibility.mockReturnValue("visible");
+    fireEvent(document, new Event("visibilitychange"));
+    for (const [index, delay] of [1, 2, 4, 8, 16, 30, 30].entries()) {
+      vi.advanceTimersByTime(delay * 1_000 - 1);
+      expect(retryJoin).toHaveBeenCalledTimes(index);
+      vi.advanceTimersByTime(1);
+      expect(retryJoin).toHaveBeenCalledTimes(index + 1);
+    }
+  });
+
+  it("starts recovery when visible and cancels the pending timer on unmount", () => {
+    const { retryJoin, unmount, visibility } = renderRecovery({ joinFailed: true });
+    fireEvent(document, new Event("visibilitychange"));
+    vi.advanceTimersByTime(1_000);
+    expect(retryJoin).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue("visible");
+    fireEvent(document, new Event("visibilitychange"));
+    vi.advanceTimersByTime(1_000);
+    expect(retryJoin).toHaveBeenCalledOnce();
+
+    unmount();
+    fireEvent(window, new Event("online"));
+    vi.advanceTimersByTime(30_000);
+    expect(retryJoin).toHaveBeenCalledOnce();
+  });
+
+  it("cancels recovery when connected and ignores later events", () => {
+    const { rerender, retryJoin, visibility } = renderRecovery({ joinFailed: true });
+    fireEvent(window, new Event("online"));
+
+    const connectedRetry = stubRoom({ connected: true, joinFailed: true });
+    rerender(<LocaleProvider><App /></LocaleProvider>);
+    visibility.mockReturnValue("visible");
+    fireEvent(document, new Event("visibilitychange"));
+    fireEvent(window, new Event("online"));
+    vi.advanceTimersByTime(30_000);
+    expect(retryJoin).not.toHaveBeenCalled();
+    expect(connectedRetry).not.toHaveBeenCalled();
+  });
 });
