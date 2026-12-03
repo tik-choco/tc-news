@@ -9,7 +9,7 @@ https://tik-choco.github.io/tc-news/
 ## Features
 
 - **RSS collection** — Register RSS 2.0 / Atom feeds and collect them automatically on an interval. Feeds that block cross-origin requests are fetched through a configurable CORS proxy.
-- **Personal recommendations** — The home RSS and global-news lists automatically learn from clicks and foreground reading on this device. Optional topic feedback is in each article's menu. In Settings → Recommendation settings, switch between For you and Latest, pause/reset learning, or restore hidden articles. Recommendation history stays local; this feature adds no external AI requests.
+- **Personal recommendations** — The home RSS and global-news lists automatically learn from clicks and foreground reading on this device. Optional topic feedback is in each article's menu. In Settings → General → Recommendation settings, switch between For you and Latest, pause/reset learning, or restore hidden articles. Recommendation history stays local; this feature adds no external AI requests.
 - **Automatic article generation** — Compose news articles (Markdown) from collected items with any OpenAI-compatible LLM, with streaming preview and an optional auto-generate mode.
 - **P2P sharing** — Broadcast articles to a mistlib room with DID-signed wires. Everyone in the room receives them, with history replay for late joiners.
 - **tc-chat integration** — Send generated articles to tc-chat through the same-origin shared bus (`note-article` topic).
