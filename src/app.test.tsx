@@ -7,6 +7,7 @@ import { useNewsRoom } from "./hooks/useNewsRoom";
 import { LocaleProvider } from "./lib/i18n";
 import { en, ja } from "./lib/i18n/messages";
 import { zh } from "./lib/i18n/locales/zh";
+import { isOnboardingDone } from "./lib/onboarding";
 import { SAMPLE_ARTICLE } from "./lib/sampleArticle";
 import type { NewsArticle } from "./types";
 
@@ -65,6 +66,27 @@ describe.each([
     expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))
       .toEqual([]);
   });
+});
+
+it("shows the welcome actions before the Home empty state", () => {
+  stubRoom({});
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+  localStorage.setItem("tc-news:locale", "en");
+  const view = render(<LocaleProvider><App /></LocaleProvider>);
+  const home = within(view.getByRole("main"));
+  const welcome = within(view.getByRole("dialog", { name: en.onboarding.dialogAria }));
+
+  expect(home.queryAllByRole("button")).toHaveLength(0);
+  expect(view.queryByRole("link", { name: en.feed.starterOwn })).toBeNull();
+  expect(welcome.getByRole("button", { name: en.onboarding.readSample })).toBeTruthy();
+  expect(welcome.getByRole("button", { name: en.onboarding.setupCreation })).toBeTruthy();
+
+  fireEvent.click(welcome.getByRole("button", { name: en.onboarding.start }));
+
+  expect(isOnboardingDone()).toBe(true);
+  expect(view.queryByRole("dialog", { name: en.onboarding.dialogAria })).toBeNull();
+  expect(home.getByRole("button", { name: en.feed.starterAdd })).toBeTruthy();
+  expect(home.getByRole("link", { name: en.feed.starterOwn })).toBeTruthy();
 });
 
 it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Everyone (%s)", (locale, messages) => {

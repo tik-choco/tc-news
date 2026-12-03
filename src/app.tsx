@@ -503,7 +503,7 @@ export function App() {
       </header>
 
       <main class="app-main">
-        {tab === "feed" && (
+        {tab === "feed" && !showOnboarding && (
           <FeedView
             settings={settings}
             authorDid={did}
