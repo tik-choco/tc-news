@@ -1,8 +1,10 @@
+import { mcp } from "../catalog/mcp";
 import type { Messages } from "../messages";
 import { recommendation } from "../catalog/recommendation";
 
 // Español
 export const es: Messages = {
+  mcp: mcp.es,
   recommendation: recommendation.es,
   common: {
     cancel: "Cancelar",

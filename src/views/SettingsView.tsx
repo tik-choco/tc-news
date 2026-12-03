@@ -15,6 +15,8 @@ import { LOCALES, LOCALE_LABELS, useLocale, useT } from "../lib/i18n";
 import { AI_SETTINGS_MESSAGES, aiSettingsLocale } from "../lib/i18n/aiSettings";
 import { safeSetItem } from "../lib/safeStorage";
 import { RecommendationSettings } from "../components/RecommendationSettings";
+import { AgentToolsSettings } from "../components/AgentToolsSettings";
+import type { useAgentTools } from "../hooks/useAgentTools";
 import { DeveloperSettings } from "../components/DeveloperSettings";
 import { MistBuildBanner } from "../components/MistBuildBanner";
 export { ModelField } from "../components/OnboardingModelField";
@@ -22,7 +24,8 @@ import "../styles/components.css";
 import "../styles/settings.css";
 import "../styles/settings-llm.css";
 
-export function SettingsView({ settings, onSettingsChange }: {
+export function SettingsView({ settings, onSettingsChange, agentTools }: {
+  agentTools: ReturnType<typeof useAgentTools>;
   settings: AppSettings; onSettingsChange: (next: AppSettings) => void;
 }): JSX.Element {
   const t = useT();
@@ -202,6 +205,7 @@ export function SettingsView({ settings, onSettingsChange }: {
             </div>
 
             <RecommendationSettings />
+            <AgentToolsSettings {...agentTools} />
 
             <h2 class="settings-heading">
               <Fingerprint size={16} /> {t("settings.didSectionHeading")}

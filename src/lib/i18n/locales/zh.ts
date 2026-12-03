@@ -1,8 +1,10 @@
+import { mcp } from "../catalog/mcp";
 import type { Messages } from "../messages";
 import { recommendation } from "../catalog/recommendation";
 
 // 简体中文
 export const zh: Messages = {
+  mcp: mcp.zh,
   recommendation: recommendation.zh,
   common: {
     cancel: "取消",

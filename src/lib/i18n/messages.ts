@@ -1,3 +1,4 @@
+import { mcp } from "./catalog/mcp";
 import { common } from "./catalog/common";
 import { feed } from "./catalog/feed";
 import { articles } from "./catalog/articles";
@@ -17,6 +18,7 @@ import { recommendation } from "./catalog/recommendation";
  * so a forgotten key is a compile error rather than a silent blank.
  */
 export const ja = {
+  mcp: mcp.ja,
   recommendation: recommendation.ja,
   common: common.ja,
   feed: feed.ja,
@@ -31,6 +33,7 @@ export const ja = {
 };
 
 export const en: Messages = {
+  mcp: mcp.en,
   recommendation: recommendation.en,
   common: common.en,
   feed: feed.en,

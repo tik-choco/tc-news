@@ -2,9 +2,10 @@
 // round-trip so views just consume state.
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { AppSettings, FeedItem, FeedSource } from "../types";
-import { fetchFeedItems, fetchFeedTitle } from "../lib/rss";
+import { fetchFeedItems } from "../lib/rss";
 import { classifyFeedItems } from "../lib/feedClassify";
 import { loadFeedItems, loadFeeds, mergeFeedItems, saveFeedItems, saveFeeds } from "../lib/feedStore";
+import { addFeedSubscription, removeFeedSubscription, updateFeedSubscriptions } from "../lib/feedSubscriptions";
 import { subscribeKvHydrated } from "../lib/kvStore";
 
 const STARTER_FEEDS = [
@@ -12,17 +13,6 @@ const STARTER_FEEDS = [
   { label: "BBC News", url: "https://feeds.bbci.co.uk/news/rss.xml" },
   { label: "The Guardian", url: "https://www.theguardian.com/world/rss" },
 ];
-
-/** Placeholder label for a freshly added feed whose real title hasn't been
- * fetched yet (or never resolves). Falls back to the raw URL if it isn't
- * parseable, matching the previous no-label behavior. */
-function hostnameLabel(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
 
 export function useFeeds(settings: AppSettings): {
   feeds: FeedSource[];
@@ -132,15 +122,11 @@ export function useFeeds(settings: AppSettings): {
   // history from earlier sessions actually shows up.
   useEffect(() => subscribeKvHydrated(() => setItems(loadFeedItems())), []);
 
-  // Other code paths (e.g. shared-article feed ingestion) can write feeds
-  // directly through feedStore and then dispatch this event to tell any live
-  // useFeeds instance to pick up the change. We only ever listen here — this
-  // hook never dispatches "tc-news:feeds-updated" itself (addFeed/removeFeed/
-  // toggleFeed/updateFeed all update `feeds` state directly) — so there's no
-  // feedback loop even if some other listener re-dispatches after a reload.
+  // Subscription changes can come from the UI, shared articles, or MCP.
   useEffect(() => {
     function handleFeedsUpdated() {
-      setFeeds(loadFeeds());
+      feedsRef.current = loadFeeds();
+      setFeeds(feedsRef.current);
     }
     window.addEventListener("tc-news:feeds-updated", handleFeedsUpdated);
     return () => window.removeEventListener("tc-news:feeds-updated", handleFeedsUpdated);
@@ -157,49 +143,7 @@ export function useFeeds(settings: AppSettings): {
   }, [settings.refreshIntervalMin, refreshAll]);
 
   const addFeed = useCallback((url: string, label?: string) => {
-    const trimmedUrl = url.trim();
-    if (!trimmedUrl) return;
-    const trimmedLabel = label?.trim();
-    // No label typed: seed with a hostname placeholder and kick off a
-    // best-effort fetch of the feed's own <title> to replace it once it
-    // resolves. A typed label is always treated as final, never auto-updated.
-    const autoLabel = !trimmedLabel;
-    const feedId = crypto.randomUUID();
-    const feed: FeedSource = {
-      id: feedId,
-      url: trimmedUrl,
-      label: trimmedLabel || hostnameLabel(trimmedUrl),
-      enabled: true,
-      addedAt: Date.now(),
-      ...(autoLabel ? { autoLabel: true } : {}),
-    };
-    setFeeds((prev) => {
-      const next = [...prev, feed];
-      saveFeeds(next);
-      return next;
-    });
-
-    if (autoLabel) {
-      void (async () => {
-        let title: string | null = null;
-        try {
-          title = await fetchFeedTitle(trimmedUrl, corsProxyRef.current);
-        } catch {
-          // Best-effort: leave the hostname placeholder on any failure.
-        }
-        if (!title) return;
-        setFeeds((prev) => {
-          const target = prev.find((f) => f.id === feedId);
-          // Bail if the feed was removed, or the user has since edited the
-          // label by hand (autoLabel flipped to false) — never clobber a
-          // manual edit with a late-arriving fetch result.
-          if (!target || !target.autoLabel) return prev;
-          const next = prev.map((f) => (f.id === feedId ? { ...f, label: title! } : f));
-          saveFeeds(next);
-          return next;
-        });
-      })();
-    }
+    addFeedSubscription(url, label, corsProxyRef.current);
   }, []);
 
   const addStarterFeeds = useCallback(() => {
@@ -218,41 +162,22 @@ export function useFeeds(settings: AppSettings): {
     return true;
   }, [refreshAll]);
 
-  const removeFeed = useCallback((id: string) => {
-    setFeeds((prev) => {
-      const next = prev.filter((f) => f.id !== id);
-      saveFeeds(next);
-      return next;
-    });
-  }, []);
-
   const toggleFeed = useCallback((id: string) => {
-    setFeeds((prev) => {
-      const next = prev.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f));
-      saveFeeds(next);
-      return next;
-    });
+    updateFeedSubscriptions((feeds) =>
+      feeds.map((feed) => feed.id === id ? { ...feed, enabled: !feed.enabled } : feed),
+    );
   }, []);
 
-  // Items already fetched keep the feedId they were created with, so
-  // changing a feed's URL here only affects what gets fetched on future
-  // refreshes, not any items already in the store.
+  // Previously collected articles keep their original feed ID.
   const updateFeed = useCallback((id: string, patch: { url?: string; label?: string }) => {
-    setFeeds((prev) => {
-      const next = prev.map((f) => {
-        if (f.id !== id) return f;
-        const nextLabel = patch.label?.trim() || f.label;
-        const updated: FeedSource = { ...f, url: patch.url?.trim() || f.url, label: nextLabel };
-        // A label that actually changed means the user took over — stop
-        // treating it as auto-derived so a pending/future title fetch (or
-        // any other future auto-update) won't overwrite it.
-        if (nextLabel !== f.label) updated.autoLabel = false;
-        return updated;
-      });
-      saveFeeds(next);
-      return next;
-    });
+    updateFeedSubscriptions((feeds) => feeds.map((feed) => {
+      if (feed.id !== id) return feed;
+      const label = patch.label?.trim() || feed.label;
+      const updated = { ...feed, url: patch.url?.trim() || feed.url, label };
+      if (label !== feed.label) updated.autoLabel = false;
+      return updated;
+    }));
   }, []);
 
-  return { feeds, addFeed, addStarterFeeds, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors };
+  return { feeds, addFeed, addStarterFeeds, removeFeed: removeFeedSubscription, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors };
 }

@@ -1,3 +1,4 @@
+import { setArticleRead } from "../lib/articleReadState";
 // ホーム: 記事ファーストに再設計したメインタブ。メインカラムは
 // 「あなたの記事」「グローバルニュース」の縦グリッド(HomeArticleSections)が
 // 主役で、旧来主役だった新着RSSグリッドは折りたたみ可能な受信箱
@@ -226,11 +227,13 @@ export function FeedView(props: {
   // from the current selection, so it doesn't fight user clicks.
   useEffect(() => {
     if (deepLinkId && deepLinkId !== openArticleId && articles.some((a) => a.id === deepLinkId)) {
+      setArticleRead(`article:${deepLinkId}`, true);
       setOpenArticleId(deepLinkId);
     }
   }, [deepLinkId, articles]);
 
   function openArticle(id: string | null) {
+    if (id) setArticleRead(`article:${id}`, true);
     setOpenArticleId(id);
     onSelectionChange?.(id);
   }
@@ -587,7 +590,10 @@ export function FeedView(props: {
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onSelectMany={selectMany}
-            onOpenItem={setOpenItem}
+            onOpenItem={(item) => {
+              setArticleRead(`feed:${item.id}`, true);
+              setOpenItem(item);
+            }}
             recommendationState={recommendationState}
             trackImpressions={!openItem && !openArticleRecord}
           />

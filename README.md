@@ -14,6 +14,14 @@ https://tik-choco.github.io/tc-news/
 - **P2P sharing** — Broadcast articles to a mistlib room with DID-signed wires. Everyone in the room receives them, with history replay for late joiners.
 - **tc-chat integration** — Send generated articles to tc-chat through the same-origin shared bus (`note-article` topic).
 
+## MCP connection
+
+1. Open **Settings → General → MCP connection** and turn on **Enable MCP tools**. Publication is off by default.
+2. Generate a pairing code in your MCP gateway, enter it in TC News, and select **Pair**. Approve TC News in the gateway if prompted. Keep TC News open while using the tools.
+3. Use the `tc-news` tools to list feeds, search or filter articles by feed and unread status, open saved or cached article text and summaries, and get recommendations. Opening an article on Home marks it as read. Adding or removing a feed and changing an article's read status each require approval in TC News.
+
+Turn off **Enable MCP tools** to pause publication and keep the pairing for later. Select **Unpair** to forget the gateway pairing.
+
 ## Development
 
 ```sh

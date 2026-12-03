@@ -58,8 +58,8 @@ export function loadFeeds(): FeedSource[] {
   }
 }
 
-export function saveFeeds(feeds: FeedSource[]): void {
-  safeSetItem(FEEDS_KEY, JSON.stringify(feeds));
+export function saveFeeds(feeds: FeedSource[]): boolean {
+  return safeSetItem(FEEDS_KEY, JSON.stringify(feeds));
 }
 
 export function loadFeedItems(): FeedItem[] {

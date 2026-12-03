@@ -328,6 +328,11 @@ function getFreshEntry(url: string): CacheEntry | undefined {
   return entry && Date.now() - entry.at < TTL_MS ? entry : undefined;
 }
 
+export function getCachedReadablePage(url: string): ExtractedPage | null {
+  const entry = getFreshEntry(url);
+  return entry ? { url, html: entry.html } : null;
+}
+
 function setCached(url: string, html: string): void {
   saveCache({ ...loadCache(), [url]: { html, at: Date.now() } });
 }
@@ -353,8 +358,8 @@ const inFlight = new Map<string, Promise<ExtractedPage | null>>();
  * timeout, or "no article content found"). Concurrent calls for the same
  * URL share one in-flight request. */
 export function fetchReadablePage(url: string): Promise<ExtractedPage | null> {
-  const fresh = getFreshEntry(url);
-  if (fresh) return Promise.resolve({ url, html: fresh.html });
+  const fresh = getCachedReadablePage(url);
+  if (fresh) return Promise.resolve(fresh);
 
   if (isFreshNegative(url)) return Promise.resolve(null);
 

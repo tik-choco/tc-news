@@ -13,6 +13,7 @@
 // and a one-shot room switch on startup (see lib/hashRoute.ts — it also
 // resolves the legacy "#/articles(/<id>)" hash as a feed-tab alias); and the
 // Shared tab badge tracks unread articles across both rooms.
+import { useAgentTools } from "./hooks/useAgentTools";
 import { useEffect, useState } from "preact/hooks";
 import {
   Globe,
@@ -78,6 +79,7 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 }
 
 export function App() {
+  const agentTools = useAgentTools();
   const t = useT();
   const [settings, setSettings] = useState<AppSettings>(() => loadAppSettings());
   const [tab, setTab] = useState<MainTab>(() => {
@@ -650,7 +652,7 @@ export function App() {
           />
         )}
         {tab === "settings" && (
-          <SettingsView settings={settings} onSettingsChange={handleSettingsChange} />
+          <SettingsView agentTools={agentTools} settings={settings} onSettingsChange={handleSettingsChange} />
         )}
       </main>
       {showOnboarding && (

@@ -1,8 +1,10 @@
+import { mcp } from "../catalog/mcp";
 import type { Messages } from "../messages";
 import { recommendation } from "../catalog/recommendation";
 
 // 한국어
 export const ko: Messages = {
+  mcp: mcp.ko,
   recommendation: recommendation.ko,
   common: {
     cancel: "취소",
