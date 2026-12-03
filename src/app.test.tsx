@@ -65,7 +65,7 @@ describe.each([
 
     view.getByRole("heading", { name: messages.onboarding.welcomeTitle });
     const { violations } = await axe.run(view.container, {
-      // Colour contrast requires browser rendering and is checked manually.
+      // Theme token contrast is covered separately. Rendered contrast requires a browser.
       rules: { "color-contrast": { enabled: false } },
     });
     expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))

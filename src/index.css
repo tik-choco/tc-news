@@ -24,27 +24,27 @@
   /* Text */
   --text: #16181d;
   --text-muted: #5a5f6b;
-  --text-subtle: #888e9a;
+  --text-subtle: #636975;
   --on-primary: #ffffff;
 
   /* Brand accent (deep newsroom red) */
-  --primary: #c2413b;
-  --primary-hover: #a83833;
+  --primary: #ad3631;
+  --primary-hover: #a13631;
   --primary-text: var(--primary-hover);
   --primary-active: #8f2f2b;
-  --primary-soft: rgba(194, 65, 59, 0.1);
-  --primary-soft-strong: rgba(194, 65, 59, 0.16);
-  --primary-border: rgba(194, 65, 59, 0.35);
+  --primary-soft: rgba(173, 54, 49, 0.1);
+  --primary-soft-strong: rgba(173, 54, 49, 0.16);
+  --primary-border: rgba(173, 54, 49, 0.35);
 
   /* Status */
-  --success: #16a34a;
-  --success-soft: rgba(22, 163, 74, 0.1);
+  --success: #126d38;
+  --success-soft: rgba(18, 109, 56, 0.1);
   --danger: #dc2626;
   --danger-text: #b91c1c;
   --danger-soft: rgba(220, 38, 38, 0.08);
   --danger-border: rgba(220, 38, 38, 0.3);
 
-  --ring: rgba(194, 65, 59, 0.5);
+  --ring: rgba(173, 54, 49, 0.5);
   /* Scrim behind modals / sheets on mobile */
   --scrim: rgba(16, 24, 40, 0.45);
 
@@ -104,11 +104,11 @@
 
   --text: #e8eaee;
   --text-muted: #a0a6b0;
-  --text-subtle: #737985;
+  --text-subtle: #8c929e;
   --on-primary: #1a0e0d;
 
   --primary: #e8837e;
-  --primary-text: var(--primary);
+  --primary-text: var(--primary-hover);
   --primary-hover: #ee9b96;
   --primary-active: #d96f69;
   --primary-soft: rgba(232, 131, 126, 0.14);
