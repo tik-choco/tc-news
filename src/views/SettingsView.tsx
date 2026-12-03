@@ -24,7 +24,8 @@ import "../styles/components.css";
 import "../styles/settings.css";
 import "../styles/settings-llm.css";
 
-export function SettingsView({ settings, onSettingsChange, agentTools }: {
+export function SettingsView({ settings, onSettingsChange, agentTools, openGeneral }: {
+  openGeneral?: boolean;
   agentTools: ReturnType<typeof useAgentTools>;
   settings: AppSettings; onSettingsChange: (next: AppSettings) => void;
 }): JSX.Element {
@@ -32,6 +33,7 @@ export function SettingsView({ settings, onSettingsChange, agentTools }: {
   const { locale, setLocale } = useLocale();
   const aiLocale = aiSettingsLocale(locale), copy = AI_SETTINGS_MESSAGES[aiLocale];
   const [tab, setTab] = useState(() => {
+    if (openGeneral) return "general";
     try { const saved = localStorage.getItem("tc-news:settings-tab"); return !saved || saved === "general" ? "general" : "ai"; }
     catch { return "general"; }
   });

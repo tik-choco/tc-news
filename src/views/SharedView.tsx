@@ -60,6 +60,7 @@ const DEFAULT_VISIBLE_COUNT = 20;
 
 export function SharedView(props: {
   roomId: string;
+  onOpenRoomSettings: () => void;
   roomArticles: NewsArticle[];
   roomConnected: boolean;
   roomPeers: number;
@@ -101,6 +102,7 @@ export function SharedView(props: {
 }): JSX.Element {
   const {
     roomId,
+    onOpenRoomSettings,
     roomArticles,
     roomConnected,
     roomPeers,
@@ -460,9 +462,12 @@ export function SharedView(props: {
   const emptyDesc =
     source === "global"
       ? t("shared.globalEmptyDesc")
-      : sourceConnected
-        ? t("shared.emptyDescConnected")
-        : t("shared.emptyDescWaiting");
+      : [
+          t("shared.roomExplanation"),
+          t(!roomId.trim() || !sourceConnected
+            ? "shared.emptyDescWaiting"
+            : sourcePeers === 0 ? "shared.emptyDescNoPeers" : "shared.emptyDescConnected"),
+        ].join(" ");
 
   const activeIsMuted = active ? isMuted(active.authorDid, mutedDids) : false;
 
@@ -820,7 +825,20 @@ export function SharedView(props: {
             </div>
           ) : null}
           {sourceArticles.length === 0 ? (
-            <EmptyState icon={Globe} title={emptyTitle} description={emptyDesc} />
+            <EmptyState
+              icon={Globe}
+              title={emptyTitle}
+              description={emptyDesc}
+              action={source === "room" ? (
+                <button type="button" class="btn" onClick={onOpenRoomSettings}>
+                  {t("shared.openRoomSettings")}
+                </button>
+              ) : (
+                <button type="button" class="btn" onClick={() => switchSource("room")}>
+                  {t("shared.sourceRoom")}
+                </button>
+              )}
+            />
           ) : (
             <ul class="shared-list">
               {renderedArticles.map((article) => (
@@ -983,9 +1001,9 @@ export function SharedView(props: {
               <ArticleReader article={displayArticle ?? active} />
               {recommendationCandidate ? <RecommendationFeedback candidate={recommendationCandidate} compact /> : null}
             </>
-          ) : (
+          ) : sourceArticles.length > 0 ? (
             <EmptyState icon={Globe} title={t("shared.selectTitle")} description={t("shared.selectDesc")} />
-          )}
+          ) : null}
         </div>
         </>
       )}

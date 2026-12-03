@@ -82,6 +82,7 @@ export function App() {
   const agentTools = useAgentTools();
   const t = useT();
   const [settings, setSettings] = useState<AppSettings>(() => loadAppSettings());
+  const [openGeneralSettings, setOpenGeneralSettings] = useState(false);
   const [tab, setTab] = useState<MainTab>(() => {
     const h = readHash();
     return h.tab ?? resolveInitialTab();
@@ -220,13 +221,15 @@ export function App() {
   useEffect(() => {
     return onHashChange((state) => {
       if (!state.tab) return;
+      setOpenGeneralSettings(false);
       setTab(state.tab);
       if (state.tab === "feed") setHomeDeepLinkId(state.articleId);
       else if (state.tab === "shared") setSharedDeepLinkId(state.articleId);
     });
   }, []);
 
-  function selectTab(next: MainTab) {
+  function selectTab(next: MainTab, openGeneral = false) {
+    setOpenGeneralSettings(openGeneral);
     setTab(next);
     const id = next === "feed" ? homeDeepLinkId : next === "shared" ? sharedDeepLinkId : null;
     writeHash(next, id);
@@ -539,6 +542,7 @@ export function App() {
         )}
         {tab === "shared" && (
           <SharedView
+            onOpenRoomSettings={() => selectTab("settings", true)}
             roomId={settings.roomId}
             roomArticles={sharedArticles}
             roomConnected={connected}
@@ -577,6 +581,10 @@ export function App() {
         )}
         {tab === "program" && (
           <ProgramView
+            onOpenHome={() => {
+              setTab("feed");
+              handleHomeSelectionChange(null);
+            }}
             articles={articles}
             myDid={did}
             sharedPrograms={allSharedPrograms}
@@ -652,7 +660,12 @@ export function App() {
           />
         )}
         {tab === "settings" && (
-          <SettingsView agentTools={agentTools} settings={settings} onSettingsChange={handleSettingsChange} />
+          <SettingsView
+            agentTools={agentTools}
+            settings={settings}
+            onSettingsChange={handleSettingsChange}
+            openGeneral={openGeneralSettings}
+          />
         )}
       </main>
       {showOnboarding && (

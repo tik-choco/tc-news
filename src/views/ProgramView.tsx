@@ -117,6 +117,7 @@ function ProgramRowThumb(props: { imageUrl: string; alt: string }): JSX.Element 
 
 export function ProgramView(props: {
   articles: NewsArticle[];
+  onOpenHome: () => void;
   myDid: string;
   /** Merged room+global received programs (App layer already dedups). */
   sharedPrograms: RadioProgram[];
@@ -142,6 +143,7 @@ export function ProgramView(props: {
 }): JSX.Element {
   const {
     articles,
+    onOpenHome,
     myDid,
     sharedPrograms,
     onShareProgram,
@@ -154,6 +156,7 @@ export function ProgramView(props: {
   const t = useT();
   const { locale } = useLocale();
 
+  const articlePicklist = useRef<HTMLUListElement>(null);
   const [programs, setPrograms] = useState<RadioProgram[]>(() => loadPrograms());
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(() => loadPrograms()[0]?.id ?? null);
 
@@ -889,10 +892,10 @@ export function ProgramView(props: {
           <h2 class="program-section-heading">{t("program.createHeading")}</h2>
           <p class="program-section-hint">{t("program.createHint")}</p>
           {articles.length === 0 ? (
-            <p class="program-articles-empty">{t("program.articlesEmpty")}</p>
+            programs.length > 0 ? <p class="program-articles-empty">{t("program.articlesEmpty")}</p> : null
           ) : (
             <>
-              <ul class="program-article-picklist">
+              <ul class="program-article-picklist" ref={articlePicklist}>
                 {articles.map((article) => (
                   <li key={article.id}>
                     <label class="checkbox-field program-article-option">
@@ -970,7 +973,24 @@ export function ProgramView(props: {
         <section class="program-saved">
           <h2 class="program-section-heading">{t("program.listHeading")}</h2>
           {programs.length === 0 ? (
-            <EmptyState icon={Radio} title={t("program.emptyTitle")} description={t("program.emptyDescription")} />
+            <EmptyState
+              icon={Radio}
+              title={t("program.emptyTitle")}
+              description={t(articles.length === 0 ? "program.articlesEmpty" : "program.emptyDescription")}
+              action={articles.length === 0 ? (
+                <button type="button" class="btn" onClick={onOpenHome}>
+                  {t("program.openHome")}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() => articlePicklist.current?.querySelector("input")?.focus()}
+                >
+                  {t("program.chooseArticles")}
+                </button>
+              )}
+            />
           ) : (
             <ul class="program-list">
               {programs.map((program) => (
@@ -1343,9 +1363,9 @@ export function ProgramView(props: {
               ))}
             </ul>
           </div>
-        ) : (
-          <EmptyState icon={Radio} title={t("program.emptyTitle")} description={t("program.emptyDescription")} />
-        )}
+        ) : programs.length > 0 || receivedPrograms.length > 0 ? (
+          <EmptyState icon={Radio} title={t("program.selectProgram")} />
+        ) : null}
       </div>
     </div>
   );
