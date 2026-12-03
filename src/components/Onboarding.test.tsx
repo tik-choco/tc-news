@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
+import { LocaleProvider } from "../lib/i18n";
 import { emptyLlmConfig, LLM_CONFIG_KEY } from "../lib/llmConfig";
 import { Onboarding } from "./Onboarding";
 
@@ -19,13 +20,13 @@ function seedConnection() {
   localStorage.setItem(LLM_CONFIG_KEY, JSON.stringify(config));
 }
 
-function renderOnboarding() {
+function renderOnboarding(wrapper?: typeof LocaleProvider) {
   const callbacks = {
     onStartReading: vi.fn(),
     onClose: vi.fn(),
     onSettingsChange: vi.fn(),
   };
-  const view = render(<Onboarding settings={{ ...DEFAULT_APP_SETTINGS }} {...callbacks} />);
+  const view = render(<Onboarding settings={{ ...DEFAULT_APP_SETTINGS }} {...callbacks} />, { wrapper });
   return { ...view, ...callbacks };
 }
 
@@ -79,6 +80,28 @@ describe("Onboarding", () => {
     expect(view.onStartReading).not.toHaveBeenCalled();
     expect(view.onClose).not.toHaveBeenCalled();
     expect(view.onSettingsChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ja", "サンプル記事を読む", "ニュースを読む"],
+    ["en", "Read a sample article", "Read news"],
+    ["zh", "阅读示例文章", "阅读新闻"],
+  ])("starts reading from the offline sample without saving settings in %s", (locale, sampleName, actionName) => {
+    localStorage.setItem("tc-news:locale", locale);
+    const fetch = vi.fn(() => Promise.reject(new Error("Network blocked")));
+    vi.stubGlobal("fetch", fetch);
+    const write = vi.spyOn(localStorage, "setItem");
+    const view = renderOnboarding(LocaleProvider);
+
+    fireEvent.click(view.getByRole("button", { name: sampleName }));
+    const dialog = view.getByRole("dialog", { name: "サンプル記事 / Sample article / 示例文章" });
+    fireEvent.click(within(dialog).getByRole("button", { name: actionName }));
+
+    expect(view.onStartReading).toHaveBeenCalledOnce();
+    expect(view.onClose).not.toHaveBeenCalled();
+    expect(view.onSettingsChange).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("reopens existing connection values and allows closing without saving edits", () => {

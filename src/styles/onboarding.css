@@ -302,6 +302,10 @@
   border-radius: 50%;
 }
 
+.ob-sample-footer {
+  margin-top: var(--space-5);
+}
+
 .ob-footer {
   display: flex;
   align-items: center;

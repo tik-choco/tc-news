@@ -9,11 +9,13 @@ import "../styles/readerModal.css";
 export function ArticleReaderDialog({
   article,
   children,
+  footer,
   focusClose = false,
   onClose,
 }: {
   article: NewsArticle;
   children?: ComponentChildren;
+  footer?: ComponentChildren;
   focusClose?: boolean;
   onClose: () => void;
 }) {
@@ -58,6 +60,7 @@ export function ArticleReaderDialog({
         {children}
         <div class="reader-modal-body">
           <ArticleReader article={article} />
+          {footer}
         </div>
       </div>
     </div>

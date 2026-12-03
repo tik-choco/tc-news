@@ -160,6 +160,14 @@ export function Onboarding(props: {
       <ArticleReaderDialog
         article={SAMPLE_ARTICLE}
         focusClose
+        footer={
+          <footer class="ob-sample-footer">
+            <button class="ob-btn ob-btn-accent" type="button" onClick={props.onStartReading}>
+              <Newspaper size={16} />
+              {t("onboarding.start")}
+            </button>
+          </footer>
+        }
         onClose={() => {
           restoreSampleFocus.current = true;
           setShowSample(false);
