@@ -4,7 +4,7 @@
 // localStorageに永続化し、次回訪問時も同じ表示状態を保つ。
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
-import type { ComponentChildren, JSX } from "preact";
+import { Fragment, type ComponentChildren, type JSX } from "preact";
 import { CheckCircle2, ChevronDown, ChevronUp, Inbox, Rss } from "lucide-preact";
 import type { FeedItem } from "../types";
 import { useLinkPreview } from "../hooks/useLinkPreview";
@@ -254,6 +254,7 @@ const FeedItemCard = memo(function FeedItemCard(props: {
 export function FeedInbox(props: {
   items: FeedItem[];
   hasFeeds: boolean;
+  lastVisitAt?: number | null;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   /** 複数idの選択状態を一括で設定(すべて選択/シフト範囲選択用)。 */
@@ -309,9 +310,21 @@ export function FeedInbox(props: {
     return ARTICLE_CATEGORIES.filter((cat) => seen.has(cat));
   }, [groups]);
 
-  const visibleGroups = filterCat
+  const filteredGroups = filterCat
     ? groups.filter((group) => coerceCategory(group.item.category) === filterCat)
     : groups;
+  const { visibleGroups, newCount } = useMemo(() => {
+    const lastVisitAt = props.lastVisitAt;
+    if (lastVisitAt == null) return { visibleGroups: filteredGroups, newCount: 0 };
+
+    const newGroups: typeof filteredGroups = [];
+    const olderGroups: typeof filteredGroups = [];
+    for (const group of filteredGroups) {
+      const arrivedAt = group.item.fetchedAt || group.item.publishedAt;
+      (arrivedAt > lastVisitAt ? newGroups : olderGroups).push(group);
+    }
+    return { visibleGroups: [...newGroups, ...olderGroups], newCount: newGroups.length };
+  }, [filteredGroups, props.lastVisitAt]);
   const visibleIds = useMemo(() => visibleGroups.map((group) => group.item.id), [visibleGroups]);
 
   // 実際にDOMへ描画するのは先頭visibleCount件のみ。「選択」「シフト範囲
@@ -319,6 +332,7 @@ export function FeedInbox(props: {
   // (フィルタ後の全件)を使う — ユーザーが「すべて選択」した際に未描画分
   // が選ばれないと直感に反するため。
   const shownGroups = visibleGroups.slice(0, visibleCount);
+  const dividerIndex = newCount >= shownGroups.length ? 0 : newCount;
   const remainingCount = visibleGroups.length - shownGroups.length;
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -537,13 +551,24 @@ export function FeedInbox(props: {
                 untitledLabel={t("feed.untitledItem")}
                 selectAriaLabel={t("feed.addToSelection")}
               />;
-              return props.recommendationState ? (
+              const entry = props.recommendationState ? (
                 <RecommendationItem key={group.item.id} entry={rankedById.get(group.item.id)!} position={index}
                   sessionId={impressionSession} enabled={props.recommendationState.enabled && props.trackImpressions !== false && !selectionActive}
                   personalized={props.recommendationState.enabled && props.recommendationState.mode === "recommended"}>
                   {card}
                 </RecommendationItem>
               ) : card;
+              return (
+                <Fragment key={group.item.id}>
+                  {newCount > 0 && index === dividerIndex ? (
+                    <div class="feed-inbox-visit-divider">
+                      {dividerIndex > 0 ? <span aria-hidden="true">↑ </span> : null}
+                      {t("feed.inboxNewSinceVisit")}
+                    </div>
+                  ) : null}
+                  {entry}
+                </Fragment>
+              );
             })}
           </div>
           {remainingCount > 0 ? (

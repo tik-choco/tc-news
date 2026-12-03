@@ -93,6 +93,7 @@ export const es: Messages = {
     // Home tab: the new-items "inbox" section (formerly the dominant grid,
     // now a collapsible secondary section below the article grids)
     inboxHeading: "Elementos nuevos",
+    inboxNewSinceVisit: "Novedades desde tu última visita",
     inboxHint: "Selecciona elementos para convertirlos en artículos con IA",
     inboxCollapseAria: "Contraer elementos nuevos",
     inboxExpandAria: "Expandir elementos nuevos",

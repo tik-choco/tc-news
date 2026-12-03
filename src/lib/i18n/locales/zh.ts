@@ -89,6 +89,7 @@ export const zh: Messages = {
     // Home tab: the new-items "inbox" section (formerly the dominant grid,
     // now a collapsible secondary section below the article grids)
     inboxHeading: "新条目",
+    inboxNewSinceVisit: "自上次访问以来的新条目",
     inboxHint: "选择条目，AI会将其整理成文章",
     inboxCollapseAria: "收起新条目",
     inboxExpandAria: "展开新条目",

@@ -100,13 +100,18 @@ export function saveFeedItems(items: FeedItem[]): void {
  * `category`, which is enrichment applied after the fact by feedClassify.ts
  * and never present on freshly-parsed RSS items. Incoming items always carry
  * `category: undefined`, so a naive overwrite would silently wipe every
- * classification on the next refresh; fall back to the previous value instead. */
+ * classification on the next refresh; fall back to the previous value instead.
+ * Keep the first fetch time so refreshing a known story preserves its arrival time. */
 export function mergeFeedItems(existing: FeedItem[], incoming: FeedItem[]): FeedItem[] {
   const byId = new Map<string, FeedItem>();
   for (const item of existing) byId.set(item.id, item);
   for (const item of incoming) {
     const prev = byId.get(item.id);
-    byId.set(item.id, prev ? { ...item, category: item.category ?? prev.category } : item);
+    byId.set(item.id, prev ? {
+      ...item,
+      category: item.category ?? prev.category,
+      fetchedAt: prev.fetchedAt || prev.publishedAt || item.fetchedAt,
+    } : item);
   }
   return Array.from(byId.values());
 }

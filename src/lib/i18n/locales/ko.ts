@@ -90,6 +90,7 @@ export const ko: Messages = {
     // Home tab: the new-items "inbox" section (formerly the dominant grid,
     // now a collapsible secondary section below the article grids)
     inboxHeading: "새 항목",
+    inboxNewSinceVisit: "지난 방문 이후 새 항목",
     inboxHint: "항목을 선택하면 AI 기사로 만들 수 있습니다",
     inboxCollapseAria: "새 항목 접기",
     inboxExpandAria: "새 항목 펼치기",

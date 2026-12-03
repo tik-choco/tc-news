@@ -19,6 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
 import { Radio } from "lucide-preact";
 import type { AppSettings, FeedItem, NewsArticle, RadioProgram } from "../types";
+import { useLastHomeVisit } from "../hooks/useLastHomeVisit";
 import { useFeeds } from "../hooks/useFeeds";
 import { generateArticle } from "../lib/generate";
 import { runOrchestratedGeneration } from "../lib/orchestrate";
@@ -137,6 +138,7 @@ export function FeedView(props: {
     onSelectionChange,
   } = props;
   const t = useT();
+  const lastVisitAt = useLastHomeVisit();
   const { locale } = useLocale();
   const { feeds, addFeed, addStarterFeeds, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors } =
     useFeeds(settings);
@@ -597,6 +599,7 @@ export function FeedView(props: {
 
         {showArticleSections && !showStarterProgress && !showStarterSetup ? (
           <FeedInbox
+            lastVisitAt={lastVisitAt}
             items={items}
             hasFeeds={feeds.length > 0}
             selectedIds={selectedIds}

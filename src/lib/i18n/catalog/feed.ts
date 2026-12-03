@@ -68,6 +68,7 @@ const ja = {
   // Home tab: the new-items "inbox" section (formerly the dominant grid,
   // now a collapsible secondary section below the article grids)
   inboxHeading: "新着アイテム",
+  inboxNewSinceVisit: "前回の訪問以降の新着",
   inboxHint: "アイテムを選ぶとAI記事にまとめられます",
   inboxCollapseAria: "新着アイテムを折りたたむ",
   inboxExpandAria: "新着アイテムを展開",
@@ -159,6 +160,7 @@ const en: typeof ja = {
   homeShowAll: "Show all ({count})",
   homeShowLess: "Show fewer",
   inboxHeading: "Incoming items",
+  inboxNewSinceVisit: "New since your last visit",
   inboxHint: "Select items to turn them into AI articles",
   inboxCollapseAria: "Collapse incoming items",
   inboxExpandAria: "Expand incoming items",
