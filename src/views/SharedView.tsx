@@ -22,6 +22,8 @@ import {
 } from "lucide-preact";
 import { REACTION_EMOJI, REACTION_KINDS, type NewsArticle, type RadioProgram, type ReactionKind } from "../types";
 import { ArticleCard } from "../components/ArticleCard";
+import { ArticleReaderDialog } from "../components/ArticleReaderDialog";
+import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
 import { ArticleReader } from "../components/ArticleReader";
 import { RecommendationFeedback } from "../components/RecommendationFeedback";
 import { articleCandidate } from "../lib/recommendationCandidates";
@@ -63,9 +65,13 @@ export function SharedView(props: {
   onOpenRoomSettings: () => void;
   roomArticles: NewsArticle[];
   roomConnected: boolean;
+  roomJoinFailed?: boolean;
+  onRetryRoom?: () => void;
   roomPeers: number;
   globalArticles: NewsArticle[];
   globalConnected: boolean;
+  globalJoinFailed?: boolean;
+  onRetryGlobal?: () => void;
   globalPeers: number;
   chatRoomId: string;
   deepLinkId?: string | null;
@@ -128,6 +134,8 @@ export function SharedView(props: {
   const t = useT();
   const { locale } = useLocale();
 
+  const [showSample, setShowSample] = useState(false);
+  const sampleLink = useRef<HTMLAnchorElement>(null);
   const [source, setSource] = useState<Source>("room");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mutedDids, setMutedDids] = useState<string[]>(() => loadMutedDids());
@@ -371,7 +379,10 @@ export function SharedView(props: {
   }
 
   const sourceArticles = source === "room" ? roomArticles : globalArticles;
+  const joinFailed = source === "room" ? props.roomJoinFailed : props.globalJoinFailed;
+  const retryJoin = source === "room" ? props.onRetryRoom : props.onRetryGlobal;
   const sourceConnected = source === "room" ? roomConnected : globalConnected;
+  const joining = joinFailed === false && !sourceConnected;
   const sourcePeers = source === "room" ? roomPeers : globalPeers;
   const sourceSharedFeeds = source === "room" ? roomSharedFeeds : globalSharedFeeds;
   const active = sourceArticles.find((a) => a.id === activeId) ?? null;
@@ -570,7 +581,7 @@ export function SharedView(props: {
           aria-hidden="true"
         />
         <span class="shared-status-text">
-          {sourceConnected ? t("shared.connected") : t("shared.disconnected")} ・{" "}
+          {joining ? t("mcp.connecting") : sourceConnected ? t("shared.connected") : t("shared.disconnected")} ・{" "}
           {source === "room" ? t("shared.room", { roomId }) : t("shared.globalRoom")}
         </span>
         <span class="shared-status-peers">
@@ -824,7 +835,29 @@ export function SharedView(props: {
               ))}
             </div>
           ) : null}
-          {sourceArticles.length === 0 ? (
+          {joinFailed ? (
+            <EmptyState
+              icon={Globe}
+              title={t("shared.joinFailed")}
+              action={<>
+                <button type="button" class="btn" onClick={retryJoin}>
+                  {t("feed.starterRetry")}
+                </button>{" "}
+                <a
+                  ref={sampleLink}
+                  class="link-btn"
+                  href="#sample-article"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setShowSample(true);
+                  }}
+                >
+                  {t("onboarding.readSample")}
+                </a>
+              </>}
+            />
+          ) : null}
+          {sourceArticles.length === 0 ? !joinFailed && !joining && (
             <EmptyState
               icon={Globe}
               title={emptyTitle}
@@ -1007,6 +1040,18 @@ export function SharedView(props: {
         </div>
         </>
       )}
+      {showSample ? (
+        <div id="sample-article">
+          <ArticleReaderDialog
+            article={SAMPLE_ARTICLE}
+            focusClose
+            onClose={() => {
+              setShowSample(false);
+              sampleLink.current?.focus();
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

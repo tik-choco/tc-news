@@ -171,6 +171,8 @@ export function App() {
     sendView,
     shareFeed,
     connected,
+    joinFailed,
+    retryJoin,
     peers,
   } = useNewsRoom(settings.roomId, displayName);
   // The private room *is* the global room when the user pointed settings.roomId
@@ -546,9 +548,13 @@ export function App() {
             roomId={settings.roomId}
             roomArticles={sharedArticles}
             roomConnected={connected}
+            roomJoinFailed={joinFailed}
+            onRetryRoom={retryJoin}
             roomPeers={peers}
             globalArticles={globalRoom.sharedArticles}
             globalConnected={globalRoom.connected}
+            globalJoinFailed={settings.roomId !== GLOBAL_ARTICLES_ROOM_ID ? globalRoom.joinFailed : undefined}
+            onRetryGlobal={globalRoom.retryJoin}
             globalPeers={globalRoom.peers}
             chatRoomId={settings.roomId}
             deepLinkId={sharedDeepLinkId}

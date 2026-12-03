@@ -181,6 +181,7 @@ export const ko: Messages = {
     listShowLess: "간략히 표시",
     globalEmptyTitle: "아직 글로벌 기사가 없습니다",
     globalEmptyDesc: "누군가 글로벌에 게시하면 여기에 표시됩니다.",
+    joinFailed: "공유 뉴스에 연결할 수 없습니다.",
     unreadBadge: "읽지 않음 {count}건",
     reactionButtonAria: "{emoji} 리액션 보내기",
     rankingTab: "랭킹",

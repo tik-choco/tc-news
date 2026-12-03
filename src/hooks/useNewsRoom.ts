@@ -174,6 +174,8 @@ export function useNewsRoom(roomId: string, userName: string, enabled = true) {
   const [sharedPrograms, setSharedPrograms] = useState<RadioProgram[]>([]);
   const [sharedFeeds, setSharedFeeds] = useState<FeedShareWire[]>([]);
   const [connected, setConnected] = useState(false);
+  const [joinFailed, setJoinFailed] = useState(false);
+  const [joinAttempt, setJoinAttempt] = useState(0);
   const [peers, setPeers] = useState(0);
 
   const sharedArticlesRef = useRef<NewsArticle[]>([]);
@@ -185,6 +187,7 @@ export function useNewsRoom(roomId: string, userName: string, enabled = true) {
   userNameRef.current = userName;
 
   useEffect(() => {
+    setJoinFailed(false);
     if (!enabled) {
       // Caller (app.tsx) uses this to avoid double-joining the global room
       // when the private room *is* the global room. Do nothing: no
@@ -687,7 +690,7 @@ export function useNewsRoom(roomId: string, userName: string, enabled = true) {
         }, HISTORY_REQUEST_DELAY_MS);
       } catch (err) {
         console.error("failed to join news room", err);
-        if (!cancelled) setConnected(false);
+        if (!cancelled) setJoinFailed(true);
       }
     })();
 
@@ -700,7 +703,7 @@ export function useNewsRoom(roomId: string, userName: string, enabled = true) {
         .then((node) => node.leaveRoom(roomId))
         .catch(() => {});
     };
-  }, [roomId, enabled]);
+  }, [roomId, enabled, joinAttempt]);
 
   async function share(article: NewsArticle): Promise<void> {
     const node = await getNode();
@@ -970,6 +973,10 @@ export function useNewsRoom(roomId: string, userName: string, enabled = true) {
     sendView,
     shareFeed,
     connected,
+    joinFailed,
+    retryJoin: () => {
+      if (enabled && joinFailed) setJoinAttempt(joinAttempt + 1);
+    },
     peers,
   };
 }

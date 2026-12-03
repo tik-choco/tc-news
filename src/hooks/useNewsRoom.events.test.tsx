@@ -40,3 +40,15 @@ it("counts peer events and ignores AOI events with fixed UTF-8 payloads", async 
   act(() => { transport.event!(3, "peer", bytes("left"), ""); });
   expect(result.current.peers).toBe(0);
 });
+
+it("rejoins the same room after a failed join", async () => {
+  transport.join.mockRejectedValueOnce(new Error("Could not connect"));
+  const { result } = renderHook(() => useNewsRoom("news", "reader"));
+
+  await waitFor(() => expect(result.current.joinFailed).toBe(true));
+  act(() => result.current.retryJoin());
+
+  await waitFor(() => expect(result.current.connected).toBe(true));
+  expect(result.current.joinFailed).toBe(false);
+  expect(transport.join.mock.calls).toEqual([["news"], ["news"]]);
+});

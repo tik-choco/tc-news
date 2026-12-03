@@ -184,6 +184,7 @@ export const es: Messages = {
     listShowLess: "Mostrar menos",
     globalEmptyTitle: "Aún no hay artículos globales",
     globalEmptyDesc: "Los artículos que alguien publique globalmente aparecerán aquí.",
+    joinFailed: "No se pudo conectar con las noticias compartidas.",
     unreadBadge: "{count} sin leer",
     reactionButtonAria: "Enviar reacción {emoji}",
     rankingTab: "Clasificación",
