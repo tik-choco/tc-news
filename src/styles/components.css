@@ -44,7 +44,7 @@
 }
 
 .btn-ghost {
-  color: var(--primary);
+  color: var(--primary-text);
   background: var(--primary-soft);
   border-color: var(--primary-border);
 }

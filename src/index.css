@@ -30,6 +30,7 @@
   /* Brand accent (deep newsroom red) */
   --primary: #c2413b;
   --primary-hover: #a83833;
+  --primary-text: var(--primary-hover);
   --primary-active: #8f2f2b;
   --primary-soft: rgba(194, 65, 59, 0.1);
   --primary-soft-strong: rgba(194, 65, 59, 0.16);
@@ -107,6 +108,7 @@
   --on-primary: #1a0e0d;
 
   --primary: #e8837e;
+  --primary-text: var(--primary);
   --primary-hover: #ee9b96;
   --primary-active: #d96f69;
   --primary-soft: rgba(232, 131, 126, 0.14);
@@ -273,7 +275,7 @@ a:hover {
 
 .app-tab-active {
   background: var(--primary-soft);
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
