@@ -32,7 +32,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("fetchExternalHtml", () => {
+describe("RSS relay", () => {
+  let rss: typeof import("./rss");
+
+  beforeEach(async () => {
+    rss = await import("./rss");
+  });
+
   it("loads RSS items and the feed title through the same relay without direct requests", async () => {
     const url = "https://publisher.example/feed.xml";
     const xml = '<rss><channel><title>News</title><item><guid>one</guid><title>Story</title></item></channel></rss>';
@@ -40,7 +46,7 @@ describe("fetchExternalHtml", () => {
       requestUrl(input).endsWith("/__dev__/status") ? proxyStatus() : new Response(xml),
     ));
     vi.stubGlobal("fetch", fetchMock);
-    const { fetchFeedItems, fetchFeedTitle } = await import("./rss");
+    const { fetchFeedItems, fetchFeedTitle } = rss;
     const source = { id: "feed", url, label: "News", enabled: true, addedAt: 0 };
 
     expect(await fetchFeedItems(source, "")).toMatchObject([{ id: "one", title: "Story" }]);
@@ -61,7 +67,7 @@ describe("fetchExternalHtml", () => {
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
       .mockResolvedValueOnce(new Response('<rss><channel><title>News</title></channel></rss>'));
     vi.stubGlobal("fetch", fetchMock);
-    const { fetchFeedTitle } = await import("./rss");
+    const { fetchFeedTitle } = rss;
 
     expect(await fetchFeedTitle(url, CORS_PROXY)).toBe("News");
     expect(fetchMock.mock.calls.map(([input]) => requestUrl(input))).toEqual([
@@ -71,7 +77,9 @@ describe("fetchExternalHtml", () => {
       CORS_PROXY + encodeURIComponent(url),
     ]);
   });
+});
 
+describe("fetchExternalHtml", () => {
   it("uses the verified local relay without cookies and preserves the target query on every loopback host", async () => {
     for (const origin of ["http://localhost:8180", "http://127.0.0.1:8180", "http://[::1]:9234"]) {
       vi.resetModules();
