@@ -335,15 +335,13 @@ a:hover {
 }
 
 @media (max-width: 640px) {
-  .app-tab span {
-    display: none;
-  }
-
-  /* Higher specificity than ".app-tab span" above (two classes vs. one
-     class + element) — the unread count stays visible even once labels
-     are hidden on narrow screens. */
-  .app-tab .tab-badge {
-    display: inline-flex;
+  /* Keep tab labels available to screen readers in the icon-only layout. */
+  .app-tab > span:not(.tab-badge) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .app-header {
