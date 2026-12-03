@@ -11,8 +11,10 @@
 // still populating `cid` when content-addressing succeeded.
 import type { NewsArticle } from "../types";
 import { getNode, storage_add } from "./mistClient";
-import { publishShared } from "./sharedBus";
+import { createSharedBus } from "@tik-choco/mistseed/bus";
 import { tGlobal } from "./i18n";
+
+const articleBus = createSharedBus("tc-news");
 
 /** Builds the Markdown document published for `article`:
  * `# title\n\n excerpt \n\n body` plus a trailing source-links section when
@@ -55,7 +57,7 @@ export async function publishArticleToChat(article: NewsArticle): Promise<void> 
     text: markdown,
   };
 
-  publishShared("note-article", cid, meta);
+  articleBus.publish("note-article", cid, meta);
 }
 
 /** URL to open the article's room in tc-chat. Same-origin sibling deploy is

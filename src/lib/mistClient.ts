@@ -25,30 +25,9 @@ export {
 export { EVENT_RAW, storage_add, storage_get };
 export type { MediaEventPayload };
 
-import type { SharedStorageBackend } from "../crypto/didIdentity";
 import { safeSetItem } from "./safeStorage";
-import { mistSignalingConfig } from "./mistSignaling";
+import { mistSignalingConfig } from "@tik-choco/mistseed/signaling";
 import { captureMistBuildInfo, markMistLoadError } from "./mistBuildInfo";
-
-const SHARED_STORAGE_NAME = "tc-shared";
-
-/**
- * Wraps mistlib's storage_add/storage_get as a SharedStorageBackend for
- * ensureSharedDidIdentity(). Must only be used after getNode() has resolved
- * (mistlib's wasm runtime needs to be initialized first).
- */
-export function createMistStorageBackend(): SharedStorageBackend {
-  return {
-    store: (bytes) => storage_add(SHARED_STORAGE_NAME, bytes),
-    retrieve: async (cid) => {
-      try {
-        return await storage_get(cid);
-      } catch {
-        return undefined;
-      }
-    },
-  };
-}
 
 // Also handed to @tik-choco/mistai's ConsumerClient (see lib/network.ts) as
 // its nodeIdStorageKey so the AI Network session presents the same node
@@ -83,7 +62,8 @@ export async function getNode(): Promise<InstanceType<typeof MistNode>> {
     initPromise = (async () => {
       // Only peers sharing the same invite salt/code discover each other, so
       // pass the family-wide namespace or this node meets no one.
-      const n = new MistNode(localNodeId(), mistSignalingConfig());
+      const { signaling } = mistSignalingConfig();
+      const n = new MistNode(localNodeId(), { signaling: { ...signaling, mode: "nostr" } });
       try {
         await n.init();
       } catch (error) {

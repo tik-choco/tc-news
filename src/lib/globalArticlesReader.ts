@@ -3,15 +3,14 @@
 // "forward" helpers that re-broadcast an already-signed wire into it
 // unmodified.
 //
-// IMPORTANT: like src/lib/sharedBus.ts, this file is meant to be vendored
+// This file is meant to be vendored
 // (copied, modulo TS/JS syntax) into other tik-choco family apps that want
 // to read or forward into the global article feed without pulling in
 // tc-news's UI. It intentionally depends only on ./mistClient, ./wireSign
 // and ./newsWire's types/constants — no hooks, no view code — so it can be
 // dropped into another app alongside copies of those three files. See
 // protocol/docs/data-contracts/docs/global-articles-wire.md for the wire
-// contract this file implements (mirrors SHARED_BUS.md's role for
-// sharedBus.ts), and src/hooks/useNewsRoom.ts for the read/write hook this
+// contract this file implements, and src/hooks/useNewsRoom.ts for the read/write hook this
 // file's receive path is a simplified, subscribe-only port of.
 //
 // tc-news itself does NOT use subscribeGlobalArticles(): app.tsx displays

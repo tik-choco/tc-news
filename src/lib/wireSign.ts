@@ -1,19 +1,5 @@
-// Shared signing helpers for P2P wire messages (chat messages, project
-// posts, ...), built on the ported tc-storage DID identity (see
-// src/crypto/didIdentity.ts) plus @tik-choco/mistai/identity's DID
-// delegation chain (root -> leaf) support — see
-// protocol/docs/data-contracts/docs/did-delegation.md. A wire's `fromId`
-// *is* the sender's origin-local (leaf) did:key, and `signature` covers
-// every other field including an optional `delegation`, so a receiver can
-// reject impersonated/tampered wires before they ever reach UI state or
-// localStorage.
-//
-// The actual signing/verification/delegation-resolution logic now lives in
-// @tik-choco/mistai/identity (the canonical shared implementation named by
-// did-delegation.md) — this file no longer carries its own copy of
-// stableStringify/signingPayload. tc-news's own DidIdentity (crypto/
-// didIdentity.ts) is structurally identical to mistai's, so it can be passed
-// straight through without conversion.
+// Signed P2P messages use the app's stored leaf identity and the shared
+// delegation and signature format.
 import { ensureDidIdentity } from "../crypto/didIdentity";
 import {
   loadDelegationFor,

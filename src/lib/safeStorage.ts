@@ -5,11 +5,6 @@
 // QuotaExceededError (e.g. from the add-feed form handler). All tc-news
 // setItem calls should go through safeSetItem so a full quota degrades to
 // evicting our own re-derivable caches instead of crashing the caller.
-//
-// Vendored shared-contract modules (sharedBus/appManifest) and crypto
-// identity (didIdentity) are deliberately NOT migrated to this helper — they
-// are synced copies of canonical reference implementations and must not
-// drift.
 
 /** tc-news keys that are pure re-derivable caches, cheapest-to-lose first.
  * Evicted one at a time (with a retry between each) when a write hits the
