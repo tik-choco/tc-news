@@ -49,6 +49,7 @@ export function GenerateBar(props: {
         <div class="feed-generate-tray" role="list" aria-label={t("feed.selectionTrayAria")}>
           {selectedItems.map((item) => {
             const title = item.title || t("feed.untitledItem");
+            const removeLabel = t("feed.selectionRemoveAria", { title });
             return (
               <span class="feed-generate-chip" role="listitem" key={item.id}>
                 <span class="feed-generate-chip-title" title={title}>
@@ -59,7 +60,8 @@ export function GenerateBar(props: {
                   class="feed-generate-chip-remove"
                   onClick={() => onRemoveSelected(item.id)}
                   disabled={disabled}
-                  aria-label={t("feed.selectionRemoveAria", { title })}
+                  aria-label={removeLabel}
+                  title={removeLabel}
                 >
                   <X size={12} />
                 </button>

@@ -213,7 +213,7 @@ export function FeedManageSidebar(props: {
                 type="button"
                 class="icon-btn danger"
                 onClick={() => onRemoveFeed(feed.id)}
-                title={t("common.delete")}
+                title={t("feed.removeFeedAria", { name: feed.label })}
                 aria-label={t("feed.removeFeedAria", { name: feed.label })}
               >
                 <Trash2 size={14} />
