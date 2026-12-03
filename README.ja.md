@@ -4,7 +4,12 @@
 
 TC News は、RSS フィードを自動で収集し、LLM でニュース記事を生成して、mistlib の P2P ルームで参加者全員に共有するニュースアプリです。tik-choco シリーズ（tc-chat、tc-note、tc-town など）の一つです。
 
-https://tik-choco.github.io/tc-news/
+## 30 秒で記事を読む
+
+1. [TC News のデモ](https://tik-choco.github.io/tc-news/)を開きます。
+2. ようこそ画面で **サンプル記事を読む** を選びます。サンプル記事はオフラインでも読めます。
+
+ようこそ画面で **ニュースを読む** を選ぶと、フィードの追加や記事生成の設定をせずに先に進めます。
 
 ## Features
 

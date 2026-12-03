@@ -4,7 +4,12 @@
 
 A news app that automatically collects RSS feeds, generates news articles with an LLM, and shares them with everyone over mistlib P2P rooms. Part of the tik-choco family (tc-chat / tc-note / tc-town, …).
 
-https://tik-choco.github.io/tc-news/
+## 30-second reading quick start
+
+1. Open the [TC News demo](https://tik-choco.github.io/tc-news/).
+2. On the welcome screen, select **Read a sample article** to open the bundled sample, which works offline.
+
+Select **Read news** on the welcome screen to continue without adding feeds or setting up article generation.
 
 ## Features
 
