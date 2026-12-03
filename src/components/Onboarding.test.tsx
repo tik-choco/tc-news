@@ -43,7 +43,7 @@ describe("Onboarding", () => {
     const write = vi.spyOn(localStorage, "setItem");
     const view = renderOnboarding();
 
-    fireEvent.click(view.getByRole("button", { name: "ニュースを読む" }));
+    fireEvent.click(view.getByRole("button", { name: "共有ニュースを読む（オンライン）" }));
 
     expect(view.onStartReading).toHaveBeenCalledOnce();
     expect(view.onClose).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe("Onboarding", () => {
     vi.stubGlobal("fetch", fetch);
     const write = vi.spyOn(localStorage, "setItem");
     const view = renderOnboarding();
-    const sample = view.getByRole("button", { name: "サンプル記事を読む" });
+    const sample = view.getByRole("button", { name: "サンプル記事を読む（オフライン）" });
 
     sample.focus();
     fireEvent.click(sample);
@@ -73,7 +73,7 @@ describe("Onboarding", () => {
 
     expect(view.queryByRole("article")).toBeNull();
     expect(view.getByRole("dialog", { name: "はじめてのセットアップ" })).toBeTruthy();
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "サンプル記事を読む" }));
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "サンプル記事を読む（オフライン）" }));
     expect(fetch).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
     expect(localStorage.length).toBe(0);
@@ -83,9 +83,9 @@ describe("Onboarding", () => {
   });
 
   it.each([
-    ["ja", "サンプル記事を読む", "ニュースを読む"],
-    ["en", "Read a sample article", "Read news"],
-    ["zh", "阅读示例文章", "阅读新闻"],
+    ["ja", "サンプル記事を読む（オフライン）", "ニュースを読む"],
+    ["en", "Read a sample article (offline)", "Read news"],
+    ["zh", "阅读示例文章（可离线）", "阅读新闻"],
   ])("starts reading from the offline sample without saving settings in %s", (locale, sampleName, actionName) => {
     localStorage.setItem("tc-news:locale", locale);
     const fetch = vi.fn(() => Promise.reject(new Error("Network blocked")));

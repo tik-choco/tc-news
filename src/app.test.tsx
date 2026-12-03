@@ -73,25 +73,33 @@ describe.each([
   });
 });
 
-it("shows the welcome actions before the Home empty state", () => {
+it.each(Object.entries({ en, ja, zh }))("offers offline reading and the existing reading route from welcome (%s)", (locale, messages) => {
   stubRoom({});
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
-  localStorage.setItem("tc-news:locale", "en");
+  const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+  vi.stubGlobal("fetch", fetch);
+  localStorage.setItem("tc-news:locale", locale);
   const view = render(<LocaleProvider><App /></LocaleProvider>);
   const home = within(view.getByRole("main"));
-  const welcome = within(view.getByRole("dialog", { name: en.onboarding.dialogAria }));
+  const welcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
 
   expect(home.queryAllByRole("button")).toHaveLength(0);
-  expect(view.queryByRole("link", { name: en.feed.starterOwn })).toBeNull();
-  expect(welcome.getByRole("button", { name: en.onboarding.readSample })).toBeTruthy();
-  expect(welcome.getByRole("button", { name: en.onboarding.setupCreation })).toBeTruthy();
+  expect(view.queryByRole("link", { name: messages.feed.starterOwn })).toBeNull();
+  fireEvent.click(welcome.getByRole("button", { name: messages.onboarding.welcomeReadSample }));
+  const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+  expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+  fireEvent.click(reader.getByRole("button", { name: messages.onboarding.close }));
+  expect(view.queryByRole("dialog", { name: SAMPLE_ARTICLE.title })).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
 
-  fireEvent.click(welcome.getByRole("button", { name: en.onboarding.start }));
+  const reopenedWelcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
+  expect(reopenedWelcome.getByRole("button", { name: messages.onboarding.setupCreation })).toBeTruthy();
+
+  fireEvent.click(reopenedWelcome.getByRole("button", { name: messages.onboarding.welcomeReadShared }));
 
   expect(isOnboardingDone()).toBe(true);
-  expect(view.queryByRole("dialog", { name: en.onboarding.dialogAria })).toBeNull();
-  expect(home.getByRole("button", { name: en.feed.starterAdd })).toBeTruthy();
-  expect(home.getByRole("link", { name: en.feed.starterOwn })).toBeTruthy();
+  expect(view.queryByRole("dialog", { name: messages.onboarding.dialogAria })).toBeNull();
+  expect(home.getByRole("button", { name: messages.feed.starterAdd })).toBeTruthy();
+  expect(home.getByRole("link", { name: messages.feed.starterOwn })).toBeTruthy();
 });
 
 it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Everyone (%s)", (locale, messages) => {
@@ -101,7 +109,7 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Eve
   localStorage.setItem("tc-news:locale", locale);
   const view = render(<LocaleProvider><App /></LocaleProvider>);
 
-  fireEvent.click(view.getByRole("button", { name: messages.onboarding.start }));
+  fireEvent.click(view.getByRole("button", { name: messages.onboarding.welcomeReadShared }));
   fireEvent.click(view.getByRole("button", { name: messages.shared.tabLabel }));
   expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
   fireEvent.click(view.getByRole("button", { name: messages.feed.starterRetry }));

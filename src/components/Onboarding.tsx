@@ -359,10 +359,10 @@ export function Onboarding(props: {
               <>
                 <button class="ob-btn ob-btn-accent" type="button" onClick={props.onStartReading}>
                   <Newspaper size={16} />
-                  {t("onboarding.start")}
+                  {t("onboarding.welcomeReadShared")}
                 </button>
                 <button ref={sampleButton} class="ob-btn" type="button" onClick={() => setShowSample(true)}>
-                  {t("onboarding.readSample")}
+                  {t("onboarding.welcomeReadSample")}
                 </button>
                 <button class="ob-btn" type="button" onClick={() => setStep("llm")}>
                   {t("onboarding.setupCreation")}

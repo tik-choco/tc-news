@@ -392,6 +392,8 @@ export const es: Messages = {
     next: "Siguiente",
     start: "Leer noticias",
     readSample: "Leer un artículo de ejemplo",
+    welcomeReadShared: "Leer noticias compartidas (en línea)",
+    welcomeReadSample: "Leer un artículo de ejemplo (sin conexión)",
     setupCreation: "Configurar la creación de artículos",
     saveAndNext: "Guardar y continuar",
     finish: "Finalizar",

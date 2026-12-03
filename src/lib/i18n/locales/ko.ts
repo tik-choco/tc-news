@@ -380,6 +380,8 @@ export const ko: Messages = {
     next: "다음",
     start: "뉴스 읽기",
     readSample: "예시 기사 읽기",
+    welcomeReadShared: "공유 뉴스 읽기(온라인)",
+    welcomeReadSample: "예시 기사 읽기(오프라인)",
     setupCreation: "기사 작성 설정",
     saveAndNext: "저장하고 계속",
     finish: "완료",
