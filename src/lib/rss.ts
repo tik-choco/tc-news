@@ -3,7 +3,7 @@
 // dependency list (and bundle size) small.
 import type { FeedItem, FeedSource } from "../types";
 import { tGlobal } from "./i18n";
-import { fetchLocalRelayText } from "./externalHtml";
+import { fetchLocalRelayText, fetchText } from "./externalHtml";
 
 const MAX_SUMMARY_LENGTH = 500;
 
@@ -340,12 +340,6 @@ export function parseFeedTitle(xml: string): string | null {
   return null;
 }
 
-async function tryFetchText(url: string): Promise<string> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
-}
-
 /** Prefer the verified workspace relay. Otherwise fetch `url` directly;
  * on any failure (network error or non-2xx),
  * retries once through `corsProxy` (if configured) before giving up. Shared
@@ -363,11 +357,11 @@ async function fetchXmlWithProxyFallback(
   let lastError: unknown = null;
   // TypeError is what fetch() throws for network-layer failures (a CORS
   // rejection or being offline) — as opposed to the `Error("HTTP …")` that
-  // tryFetchText throws for a non-2xx response, which no proxy can fix.
+  // fetchText throws for a non-2xx response, which no proxy can fix.
   let directFailedAsNetworkError = false;
 
   try {
-    xml = await tryFetchText(url);
+    xml = await fetchText(url);
   } catch (err) {
     lastError = err;
     directFailedAsNetworkError = err instanceof TypeError;
@@ -375,7 +369,7 @@ async function fetchXmlWithProxyFallback(
 
   if (xml === null && corsProxy) {
     try {
-      xml = await tryFetchText(corsProxy + encodeURIComponent(url));
+      xml = await fetchText(corsProxy + encodeURIComponent(url));
     } catch (err) {
       lastError = err;
     }

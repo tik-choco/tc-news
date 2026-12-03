@@ -11,9 +11,6 @@ const FEEDS_KEY = "tc-news:feeds";
 const FEED_ITEMS_KEY = "tc-news:feed-items";
 const MAX_FEED_ITEMS = 500;
 
-// 既定フィードは同梱しない: 特定の配信元の名称・URLを公開リポジトリに
-// ハードコードしないポリシー。フィードはユーザーが自分で登録する。
-
 function coerceFeedSource(value: unknown): FeedSource | null {
   if (!value || typeof value !== "object") return null;
   const s = value as Record<string, unknown>;

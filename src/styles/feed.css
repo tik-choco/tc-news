@@ -125,3 +125,22 @@
   background: var(--primary);
   border-color: var(--primary);
 }
+
+.feed-starter {
+  margin-bottom: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.feed-starter p {
+  margin: 0 0 var(--space-3);
+}
+
+.feed-starter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

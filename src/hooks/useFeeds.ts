@@ -7,6 +7,12 @@ import { classifyFeedItems } from "../lib/feedClassify";
 import { loadFeedItems, loadFeeds, mergeFeedItems, saveFeedItems, saveFeeds } from "../lib/feedStore";
 import { subscribeKvHydrated } from "../lib/kvStore";
 
+const STARTER_FEEDS = [
+  { label: "NHKニュース", url: "https://www.nhk.or.jp/rss/news/cat0.xml" },
+  { label: "BBC News", url: "https://feeds.bbci.co.uk/news/rss.xml" },
+  { label: "The Guardian", url: "https://www.theguardian.com/world/rss" },
+];
+
 /** Placeholder label for a freshly added feed whose real title hasn't been
  * fetched yet (or never resolves). Falls back to the raw URL if it isn't
  * parseable, matching the previous no-label behavior. */
@@ -21,6 +27,7 @@ function hostnameLabel(url: string): string {
 export function useFeeds(settings: AppSettings): {
   feeds: FeedSource[];
   addFeed(url: string, label?: string): void;
+  addStarterFeeds(): boolean;
   removeFeed(id: string): void;
   toggleFeed(id: string): void;
   updateFeed(id: string, patch: { url?: string; label?: string }): void;
@@ -56,7 +63,7 @@ export function useFeeds(settings: AppSettings): {
     refreshingRef.current = true;
     setRefreshing(true);
 
-    const targets = feedsRef.current.filter((f) => f.enabled);
+    const targets = feedsRef.current.filter((feed) => feed.enabled);
     const results = await Promise.allSettled(
       targets.map((f) => fetchFeedItems(f, corsProxyRef.current)),
     );
@@ -195,6 +202,22 @@ export function useFeeds(settings: AppSettings): {
     }
   }, []);
 
+  const addStarterFeeds = useCallback(() => {
+    if (feedsRef.current.length > 0 || loadFeeds().length > 0 || refreshingRef.current) return false;
+    const addedAt = Date.now();
+    const next = STARTER_FEEDS.map((source) => ({
+      ...source,
+      id: crypto.randomUUID(),
+      enabled: true,
+      addedAt,
+    }));
+    feedsRef.current = next;
+    saveFeeds(next);
+    setFeeds(next);
+    void refreshAll();
+    return true;
+  }, [refreshAll]);
+
   const removeFeed = useCallback((id: string) => {
     setFeeds((prev) => {
       const next = prev.filter((f) => f.id !== id);
@@ -231,5 +254,5 @@ export function useFeeds(settings: AppSettings): {
     });
   }, []);
 
-  return { feeds, addFeed, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors };
+  return { feeds, addFeed, addStarterFeeds, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors };
 }

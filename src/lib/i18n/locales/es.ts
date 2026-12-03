@@ -68,6 +68,12 @@ export const es: Messages = {
     removeFromSelection: "Anular selección",
     homeArticlesHeading: "Tus artículos",
     manageFeeds: "Añadir y gestionar fuentes",
+    starterIntro: "tc-news reúne las últimas noticias de tus fuentes favoritas.",
+    starterAdd: "Añadir fuentes para empezar",
+    starterOwn: "Añadir tu propia fuente",
+    starterLoading: "Buscando las últimas noticias…",
+    starterFailed: "No se pudieron cargar noticias de las fuentes sugeridas. Vuelve a intentarlo en un momento.",
+    starterRetry: "Reintentar",
     homeStartReading: "Lee artículos compartidos sin configurar nada. Abre uno que te interese.",
     homeArticlesEmpty:
       "Añade tus fuentes de noticias para leer sus novedades o convertirlas en artículos con IA.",

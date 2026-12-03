@@ -139,7 +139,7 @@ export function FeedManageSidebar(props: {
           : t("feed.neverRefreshed")}
       </p>
 
-      <form class="feed-add-form" onSubmit={handleAddFeed}>
+      <form id="feed-settings" class="feed-add-form" onSubmit={handleAddFeed}>
         <input
           ref={feedUrlRef}
           aria-label={t("feed.urlPlaceholder")}

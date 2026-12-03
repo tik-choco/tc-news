@@ -65,6 +65,12 @@ export const ko: Messages = {
     removeFromSelection: "선택 해제",
     homeArticlesHeading: "내 기사",
     manageFeeds: "피드 등록·관리",
+    starterIntro: "tc-news에서 즐겨 찾는 뉴스 출처의 최신 기사를 한곳에서 읽을 수 있습니다.",
+    starterAdd: "추천 피드 추가",
+    starterOwn: "내 피드 추가",
+    starterLoading: "최신 뉴스를 가져오는 중…",
+    starterFailed: "추천 피드에서 뉴스를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    starterRetry: "다시 시도",
     homeStartReading: "공유된 기사는 설정 없이 읽을 수 있습니다. 관심 있는 기사를 열어 보세요.",
     homeArticlesEmpty:
       "원하는 뉴스 출처를 등록하면 새 소식을 읽거나 AI로 기사를 정리할 수 있습니다.",

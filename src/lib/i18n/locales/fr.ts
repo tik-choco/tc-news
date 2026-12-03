@@ -67,6 +67,12 @@ export const fr: Messages = {
     removeFromSelection: "Désélectionner",
     homeArticlesHeading: "Vos articles",
     manageFeeds: "Ajouter et gérer les flux",
+    starterIntro: "tc-news rassemble les dernières actualités de vos sources préférées.",
+    starterAdd: "Ajouter des flux pour commencer",
+    starterOwn: "Ajouter votre propre flux",
+    starterLoading: "Récupération des dernières actualités…",
+    starterFailed: "Impossible de charger les actualités des flux proposés. Réessayez dans un instant.",
+    starterRetry: "Réessayer",
     homeStartReading: "Lisez les articles partagés sans configuration. Ouvrez un article qui vous intéresse.",
     homeArticlesEmpty:
       "Ajoutez vos sources d'actualités pour lire leurs nouveautés ou les transformer en articles avec l'IA.",

@@ -4,7 +4,7 @@ const FETCH_TIMEOUT_MS = 12_000;
 const PROBE_TIMEOUT_MS = 1_500;
 let devProxyAvailable: Promise<boolean> | undefined;
 
-async function fetchText(url: string, timeout = FETCH_TIMEOUT_MS, options: RequestInit = {}): Promise<string> {
+export async function fetchText(url: string, timeout = FETCH_TIMEOUT_MS, options: RequestInit = {}): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   try {

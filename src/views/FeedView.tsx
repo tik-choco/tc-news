@@ -135,9 +135,10 @@ export function FeedView(props: {
   } = props;
   const t = useT();
   const { locale } = useLocale();
-  const { feeds, addFeed, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors } =
+  const { feeds, addFeed, addStarterFeeds, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors } =
     useFeeds(settings);
 
+  const [startedStarterCollection, setStartedStarterCollection] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [instruction, setInstruction] = useState("");
   const [generating, setGenerating] = useState(false);
@@ -449,6 +450,26 @@ export function FeedView(props: {
     void runOrchestrated(representatives.slice(0, BRIEFING_ITEM_LIMIT), undefined);
   }
 
+  const noArticles = articles.length === 0 && globalArticles.length === 0;
+  const showStarterSetup = feeds.length === 0 && items.length === 0 && noArticles;
+  const showStarterProgress = startedStarterCollection && feeds.length > 0 && items.length === 0;
+  const showStarterHeadlines = startedStarterCollection && items.length > 0 && noArticles;
+  const articleSections = (
+    <HomeArticleSections
+      articles={articles}
+      onOpenArticle={openArticle}
+      briefingDisabled={isGenerating || items.length === 0}
+      hasFeedItems={items.length > 0}
+      onBriefingClick={handleBriefingClick}
+      onManageFeeds={openFeedManager}
+      globalArticles={visibleGlobalArticles}
+      globalConnected={globalConnected}
+      onOpenGlobal={onOpenGlobal}
+      recommendationState={recommendationState}
+      trackImpressions={!openItem && !openArticleRecord}
+    />
+  );
+
   return (
     <div class={`feed-view${sidebarCollapsed ? " feed-view--rail" : ""}`}>
       <FeedManageSidebar
@@ -490,21 +511,35 @@ export function FeedView(props: {
           ))}
         </div>
 
-        {showArticleSections ? (
-          <HomeArticleSections
-            articles={articles}
-            onOpenArticle={openArticle}
-            briefingDisabled={isGenerating || items.length === 0}
-            hasFeedItems={items.length > 0}
-            onBriefingClick={handleBriefingClick}
-            onManageFeeds={openFeedManager}
-            globalArticles={visibleGlobalArticles}
-            globalConnected={globalConnected}
-            onOpenGlobal={onOpenGlobal}
-            recommendationState={recommendationState}
-            trackImpressions={!openItem && !openArticleRecord}
-          />
+        {showArticleSections && showStarterSetup ? (
+          <div class="feed-starter">
+            <p>{t("feed.starterIntro")}</p>
+            <div class="feed-starter-actions">
+              <button type="button" class="btn btn-primary" disabled={refreshing} onClick={() => {
+                if (addStarterFeeds()) setStartedStarterCollection(true);
+              }}>
+                {t("feed.starterAdd")}
+              </button>
+              <a href="#feed-settings" onClick={(event) => {
+                event.preventDefault();
+                openFeedManager();
+              }}>{t("feed.starterOwn")}</a>
+            </div>
+          </div>
         ) : null}
+
+        {showArticleSections && showStarterProgress ? (
+          <div class="feed-starter">
+            <p role="status">{t(refreshing ? "feed.starterLoading" : "feed.starterFailed")}</p>
+            {!refreshing ? (
+              <button type="button" class="btn btn-primary" onClick={() => void refreshAll()}>
+                {t("feed.starterRetry")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {showArticleSections && !showStarterSetup && (!showStarterProgress || !noArticles) && !showStarterHeadlines ? articleSections : null}
 
         {showProgramsSection ? (
           <section class="feed-programs-section">
@@ -545,7 +580,7 @@ export function FeedView(props: {
           </section>
         ) : null}
 
-        {showArticleSections && (feeds.length > 0 || items.length > 0) ? (
+        {showArticleSections && !showStarterProgress && (feeds.length > 0 || items.length > 0) ? (
           <FeedInbox
             items={items}
             hasFeeds={feeds.length > 0}
@@ -557,6 +592,7 @@ export function FeedView(props: {
             trackImpressions={!openItem && !openArticleRecord}
           />
         ) : null}
+        {showArticleSections && showStarterHeadlines ? articleSections : null}
       </section>
 
       <GenerateBar
