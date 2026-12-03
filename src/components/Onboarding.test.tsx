@@ -38,6 +38,14 @@ afterEach(() => {
 });
 
 describe("Onboarding", () => {
+  it.each(["es", "fr", "ko"])("gives every welcome button an accessible name in %s", (locale) => {
+    localStorage.setItem("tc-news:locale", locale);
+    const view = renderOnboarding(LocaleProvider);
+
+    expect(document.documentElement.lang).toBe(locale);
+    expect(view.getAllByRole("button", { name: /\S/ })).toEqual(view.getAllByRole("button"));
+  });
+
   it.each([false, true])("starts reading without saving settings (existing connection: %s)", (configured) => {
     if (configured) seedConnection();
     const write = vi.spyOn(localStorage, "setItem");

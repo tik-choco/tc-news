@@ -37,16 +37,15 @@ function resolve(msgs: Messages, key: string): string | undefined {
         obj && typeof obj === "object" ? (obj as Record<string, unknown>)[part] : undefined,
       msgs,
     );
-  return typeof value === "string" ? value : undefined;
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
 /**
- * Translate a key in a specific locale. Missing keys fall back to the source
- * (ja) language, then to the raw key — so the UI degrades to readable text, not
- * blanks, no matter which translations have landed.
+ * Translate a key in a specific locale. Missing or blank translations fall
+ * back to English, then to the raw key.
  */
 export function translate(locale: Locale, key: string, params?: TParams): string {
-  const raw = resolve(CATALOGS[locale], key) ?? resolve(CATALOGS[SOURCE_LOCALE], key) ?? key;
+  const raw = resolve(CATALOGS[locale], key) ?? resolve(en, key) ?? key;
   return interpolate(raw, params);
 }
 
