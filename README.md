@@ -1,5 +1,7 @@
 # TC News (tc-news)
 
+**English** · [日本語](./README.ja.md) · [简体中文](./README.zh.md)
+
 A news app that automatically collects RSS feeds, generates news articles with an LLM, and shares them with everyone over mistlib P2P rooms. Part of the tik-choco family (tc-chat / tc-note / tc-town, …).
 
 https://tik-choco.github.io/tc-news/
