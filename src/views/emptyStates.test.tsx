@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedInbox } from "../components/FeedInbox";
 import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
 import { saveFeeds } from "../lib/feedStore";
+import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
 import { LocaleProvider } from "../lib/i18n";
 import { en, ja } from "../lib/i18n/messages";
 import { zh } from "../lib/i18n/locales/zh";
@@ -87,7 +88,16 @@ beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const sampleLabels = new Map([
+  ["ja", "サンプル記事を読む"],
+  ["en", "Read a sample article"],
+  ["zh", "阅读示例文章"],
+]);
 
 describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messages) => {
   beforeEach(() => localStorage.setItem("tc-news:locale", locale));
@@ -114,6 +124,29 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     expect(programProps.onOpenHome).toHaveBeenCalledOnce();
   });
 
+  it.each([false, true])("opens the offline sample from Home (received articles: %s)", async (hasReceived) => {
+    const fetch = vi.fn(() => Promise.reject(new Error("Network blocked")));
+    vi.stubGlobal("fetch", fetch);
+    const view = render(<LocaleProvider><FeedView {...feedProps} globalArticles={hasReceived ? [receivedArticle] : []} /></LocaleProvider>);
+    const sample = view.getByRole("button", { name: sampleLabels.get(locale)! });
+    fireEvent.click(sample);
+
+    const dialog = view.getByRole("dialog", { name: SAMPLE_ARTICLE.title });
+    expect(within(dialog).getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    const close = within(dialog).getByRole("button", { name: messages.common.close });
+    await waitFor(() => expect(document.activeElement).toBe(close));
+    fireEvent.click(close);
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(sample);
+    expect(fetch).not.toHaveBeenCalled();
+
+    if (!hasReceived) {
+      fireEvent.click(view.getByRole("link", { name: messages.feed.starterOwn }));
+      const field = view.getByPlaceholderText(messages.feed.urlPlaceholder);
+      await waitFor(() => expect(document.activeElement).toBe(field));
+    }
+  });
+
   it("shows how to add a first feed when the home inbox has no feeds", async () => {
     const view = render(<LocaleProvider><FeedView {...feedProps} globalArticles={[receivedArticle]} /></LocaleProvider>);
     const inbox = within(view.container.querySelector(".feed-inbox")!);
@@ -137,11 +170,14 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     expect(inbox.getByText(copy.inboxCaughtUpDescription)).toBeTruthy();
     expect(inbox.queryByText(copy.inboxNoFeedsTitle)).toBeNull();
     expect(inbox.getByRole("button", { name: copy.refreshNow })).toBeTruthy();
+    expect(view.queryByRole("button", { name: sampleLabels.get(locale)! })).toBeNull();
   });
 
   it("explains when the category filter hides every item and clears it", () => {
     const inboxProps = {
-      hasFeeds: true, selectedIds: new Set<string>(),
+      hasFeeds: true,
+      noFeedsAction: <button type="button">{sampleLabels.get(locale)}</button>,
+      selectedIds: new Set<string>(),
       onToggleSelect: vi.fn(), onSelectMany: vi.fn(), onOpenItem: vi.fn(),
     };
     const view = render(<LocaleProvider><FeedInbox {...inboxProps} items={[feedItem("tech", "tech"), feedItem("biz", "business")]} /></LocaleProvider>);
@@ -153,6 +189,7 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
 
     expect(emptyState.getByText(copy.inboxFilterEmptyTitle)).toBeTruthy();
     expect(emptyState.getByText(copy.inboxFilterEmptyDescription)).toBeTruthy();
+    expect(view.queryByRole("button", { name: sampleLabels.get(locale)! })).toBeNull();
     fireEvent.click(emptyState.getByRole("button", { name: copy.inboxClearFilter }));
     expect(view.container.querySelector(".empty-state")).toBeNull();
     expect(view.getByText("Headline biz")).toBeTruthy();

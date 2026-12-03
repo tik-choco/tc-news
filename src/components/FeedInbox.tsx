@@ -4,7 +4,7 @@
 // localStorageに永続化し、次回訪問時も同じ表示状態を保つ。
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { CheckCircle2, ChevronDown, ChevronUp, Inbox, Rss } from "lucide-preact";
 import type { FeedItem } from "../types";
 import { useLinkPreview } from "../hooks/useLinkPreview";
@@ -263,6 +263,7 @@ export function FeedInbox(props: {
   trackImpressions?: boolean;
   /** Opens feed management; offered when no feed is registered yet. */
   onManageFeeds?: () => void;
+  noFeedsAction?: ComponentChildren;
   /** Refreshes every feed; offered when the user has read everything. */
   onRefresh?: () => void;
 }): JSX.Element {
@@ -445,10 +446,15 @@ export function FeedInbox(props: {
             icon={Rss}
             title={t("feed.inboxNoFeedsTitle")}
             description={t("feed.inboxNoFeedsDescription")}
-            action={props.onManageFeeds ? (
-              <button type="button" class="btn btn-primary" onClick={props.onManageFeeds}>
-                {t("feed.inboxAddFirstFeed")}
-              </button>
+            action={(props.onManageFeeds || props.noFeedsAction) ? (
+              <div class="feed-starter-actions">
+                {props.onManageFeeds ? (
+                  <button type="button" class="btn btn-primary" onClick={props.onManageFeeds}>
+                    {t("feed.inboxAddFirstFeed")}
+                  </button>
+                ) : null}
+                {props.noFeedsAction}
+              </div>
             ) : undefined}
           />
         ) : (

@@ -28,6 +28,8 @@ import { loadPrograms } from "../lib/programStore";
 import { subscribeKvHydrated } from "../lib/kvStore";
 import { enqueueJob, findPendingJob, isCancelError } from "../lib/jobQueue";
 import { useJobQueue } from "../hooks/useJobQueue";
+import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
+import { ArticleReaderDialog } from "../components/ArticleReaderDialog";
 import { ArticleReaderModal } from "../components/ArticleReaderModal";
 import { FeedItemModal } from "../components/FeedItemModal";
 import { FeedManageSidebar } from "../components/FeedManageSidebar";
@@ -146,6 +148,8 @@ export function FeedView(props: {
   const [streamText, setStreamText] = useState("");
   const [genError, setGenError] = useState<string | null>(null);
   const [orchestrateProgress, setOrchestrateProgress] = useState<string | null>(null);
+  const [showSample, setShowSample] = useState(false);
+  const sampleButton = useRef<HTMLButtonElement>(null);
   const [openItem, setOpenItem] = useState<FeedItem | null>(null);
   // Reader modal for "your articles" (旧ArticlesViewの activeId 相当)。
   const [openArticleId, setOpenArticleId] = useState<string | null>(null);
@@ -462,6 +466,11 @@ export function FeedView(props: {
   const showStarterSetup = feeds.length === 0 && items.length === 0 && noArticles;
   const showStarterProgress = startedStarterCollection && feeds.length > 0 && items.length === 0;
   const showStarterHeadlines = startedStarterCollection && items.length > 0 && noArticles;
+  const sampleAction = (
+    <button ref={sampleButton} type="button" class="btn btn-ghost" onClick={() => setShowSample(true)}>
+      {t("onboarding.readSample")}
+    </button>
+  );
   const articleSections = (
     <HomeArticleSections
       articles={articles}
@@ -529,6 +538,7 @@ export function FeedView(props: {
                 event.preventDefault();
                 openFeedManager();
               }}>{t("feed.starterOwn")}</a>
+              {sampleAction}
             </div>
           </div>
         ) : null}
@@ -599,6 +609,7 @@ export function FeedView(props: {
             recommendationState={recommendationState}
             trackImpressions={!openItem && !openArticleRecord}
             onManageFeeds={openFeedManager}
+            noFeedsAction={sampleAction}
             onRefresh={handleRefreshAll}
           />
         ) : null}
@@ -625,6 +636,17 @@ export function FeedView(props: {
           selected={selectedIds.has(openItem.id)}
           onToggleSelect={() => toggleSelect(openItem.id)}
           onClose={() => setOpenItem(null)}
+        />
+      ) : null}
+
+      {showSample ? (
+        <ArticleReaderDialog
+          article={SAMPLE_ARTICLE}
+          focusClose
+          onClose={() => {
+            setShowSample(false);
+            sampleButton.current?.focus();
+          }}
         />
       ) : null}
 
