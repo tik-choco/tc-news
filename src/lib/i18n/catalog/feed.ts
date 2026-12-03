@@ -80,6 +80,15 @@ const ja = {
   inboxDupAria: "似た内容のアイテムが他に{count}件あります",
   // 新着アイテムグリッドの段階的展開(最大500件を一度に描画しないため)
   inboxLoadMore: "さらに{count}件を表示",
+  // Inbox empty states: no feeds yet / caught up / category filter hides everything
+  inboxNoFeedsTitle: "フィードがまだ登録されていません",
+  inboxNoFeedsDescription: "最初のフィードを追加すると、新着の見出しがここに届きます。",
+  inboxAddFirstFeed: "最初のフィードを追加",
+  inboxCaughtUpTitle: "新着はすべて確認済みです",
+  inboxCaughtUpDescription: "登録したフィードに新しい見出しはまだありません。しばらくしてから更新してみてください。",
+  inboxFilterEmptyTitle: "この絞り込みに一致する新着はありません",
+  inboxFilterEmptyDescription: "選択中のカテゴリには新着がありません。絞り込みを解除するとすべて表示されます。",
+  inboxClearFilter: "絞り込みを解除",
   // Home tab: content-type filter chips above the main column (unified feed —
   // 番組もホームで再生できるようになったので、記事だけ/音声だけに絞れる)
   filterAll: "すべて",
@@ -159,6 +168,14 @@ const en: typeof ja = {
   inboxSelectModeExit: "Done",
   inboxDupAria: "{count} more similar items from other sources",
   inboxLoadMore: "Show {count} more",
+  inboxNoFeedsTitle: "No feeds yet",
+  inboxNoFeedsDescription: "Add your first feed and new headlines will arrive here.",
+  inboxAddFirstFeed: "Add your first feed",
+  inboxCaughtUpTitle: "You’re all caught up",
+  inboxCaughtUpDescription: "Your feeds have no new headlines right now. Refresh again in a little while.",
+  inboxFilterEmptyTitle: "Nothing matches this filter",
+  inboxFilterEmptyDescription: "The selected category has no new items. Clear the filter to see everything.",
+  inboxClearFilter: "Clear filter",
   filterAll: "All",
   filterArticles: "Articles",
   filterAudio: "Audio",

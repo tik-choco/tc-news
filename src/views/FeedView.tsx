@@ -453,6 +453,11 @@ export function FeedView(props: {
     void runOrchestrated(representatives.slice(0, BRIEFING_ITEM_LIMIT), undefined);
   }
 
+  function handleRefreshAll() {
+    setRecommendationRefresh((value) => value + 1);
+    void refreshAll();
+  }
+
   const noArticles = articles.length === 0 && globalArticles.length === 0;
   const showStarterSetup = feeds.length === 0 && items.length === 0 && noArticles;
   const showStarterProgress = startedStarterCollection && feeds.length > 0 && items.length === 0;
@@ -483,10 +488,7 @@ export function FeedView(props: {
         refreshing={refreshing}
         lastRefreshedAt={lastRefreshedAt}
         errors={errors}
-        onRefreshAll={() => {
-          setRecommendationRefresh((value) => value + 1);
-          void refreshAll();
-        }}
+        onRefreshAll={handleRefreshAll}
         onAddFeed={addFeed}
         onRemoveFeed={removeFeed}
         onToggleFeed={toggleFeed}
@@ -583,7 +585,7 @@ export function FeedView(props: {
           </section>
         ) : null}
 
-        {showArticleSections && !showStarterProgress && (feeds.length > 0 || items.length > 0) ? (
+        {showArticleSections && !showStarterProgress && !showStarterSetup ? (
           <FeedInbox
             items={items}
             hasFeeds={feeds.length > 0}
@@ -596,6 +598,8 @@ export function FeedView(props: {
             }}
             recommendationState={recommendationState}
             trackImpressions={!openItem && !openArticleRecord}
+            onManageFeeds={openFeedManager}
+            onRefresh={handleRefreshAll}
           />
         ) : null}
         {showArticleSections && showStarterHeadlines ? articleSections : null}

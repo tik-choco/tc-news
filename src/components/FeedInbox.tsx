@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
 import type { JSX } from "preact";
-import { ChevronDown, ChevronUp, Inbox, Rss } from "lucide-preact";
+import { CheckCircle2, ChevronDown, ChevronUp, Inbox, Rss } from "lucide-preact";
 import type { FeedItem } from "../types";
 import { useLinkPreview } from "../hooks/useLinkPreview";
 import { mediaPreviewsEnabled } from "../lib/linkPreview";
@@ -261,6 +261,10 @@ export function FeedInbox(props: {
   onOpenItem: (item: FeedItem) => void;
   recommendationState?: InterestState;
   trackImpressions?: boolean;
+  /** Opens feed management; offered when no feed is registered yet. */
+  onManageFeeds?: () => void;
+  /** Refreshes every feed; offered when the user has read everything. */
+  onRefresh?: () => void;
 }): JSX.Element {
   const { items, selectedIds, onToggleSelect, onSelectMany, onOpenItem } = props;
   const t = useT();
@@ -434,7 +438,51 @@ export function FeedInbox(props: {
       </div>
 
       {collapsed ? null : groups.length === 0 ? (
-        <EmptyState icon={Rss} title={t("feed.emptyTitle")} description={t(rawGroups.length > 0 ? "recommendation.empty" : "feed.emptyDescription")} />
+        rawGroups.length > 0 ? (
+          <EmptyState icon={Rss} title={t("feed.emptyTitle")} description={t("recommendation.empty")} />
+        ) : !props.hasFeeds ? (
+          <EmptyState
+            icon={Rss}
+            title={t("feed.inboxNoFeedsTitle")}
+            description={t("feed.inboxNoFeedsDescription")}
+            action={props.onManageFeeds ? (
+              <button type="button" class="btn btn-primary" onClick={props.onManageFeeds}>
+                {t("feed.inboxAddFirstFeed")}
+              </button>
+            ) : undefined}
+          />
+        ) : (
+          <EmptyState
+            icon={CheckCircle2}
+            title={t("feed.inboxCaughtUpTitle")}
+            description={t("feed.inboxCaughtUpDescription")}
+            action={props.onRefresh ? (
+              <button type="button" class="btn btn-ghost" onClick={props.onRefresh}>
+                {t("feed.refreshNow")}
+              </button>
+            ) : undefined}
+          />
+        )
+      ) : visibleGroups.length === 0 ? (
+        // The chosen category can vanish after a refresh (its chip disappears
+        // with it), so always offer a way back to the full list here.
+        <EmptyState
+          icon={Inbox}
+          title={t("feed.inboxFilterEmptyTitle")}
+          description={t("feed.inboxFilterEmptyDescription")}
+          action={(
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onClick={() => {
+                setFilterCat(null);
+                resetVisibleCount();
+              }}
+            >
+              {t("feed.inboxClearFilter")}
+            </button>
+          )}
+        />
       ) : (
         <div class="feed-inbox-body">
           {presentCategories.length > 0 ? (

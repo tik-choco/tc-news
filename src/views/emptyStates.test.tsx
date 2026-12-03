@@ -1,11 +1,52 @@
-import { cleanup, fireEvent, render, within } from "@testing-library/preact";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FeedInbox } from "../components/FeedInbox";
+import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
+import { saveFeeds } from "../lib/feedStore";
 import { LocaleProvider } from "../lib/i18n";
 import { en, ja } from "../lib/i18n/messages";
 import { zh } from "../lib/i18n/locales/zh";
-import type { NewsArticle } from "../types";
+import type { FeedItem, NewsArticle } from "../types";
+import { FeedView } from "./FeedView";
 import { ProgramView } from "./ProgramView";
 import { SharedView } from "./SharedView";
+
+vi.mock("../lib/feedClassify", () => ({ classifyFeedItems: async () => new Map() }));
+vi.mock("../lib/linkPreview", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../lib/linkPreview")>(),
+  mediaPreviewsEnabled: () => false,
+}));
+
+const feedProps = {
+  settings: DEFAULT_APP_SETTINGS,
+  authorDid: "",
+  authorName: "",
+  articles: [],
+  globalArticles: [],
+  globalConnected: false,
+  onOpenGlobal: vi.fn(),
+  sharedPrograms: [],
+  onOpenProgram: vi.fn(),
+  onArticleGenerated: vi.fn(),
+  onShareToRoom: vi.fn(),
+  onShareToChat: vi.fn(),
+  onDeleteArticle: vi.fn(),
+  onArticleUpdated: vi.fn(),
+  onTranslate: vi.fn(),
+  chatRoomId: "",
+};
+
+const receivedArticle: NewsArticle = {
+  id: "received", title: "Received story", excerpt: "", body: "", tags: [], sourceLinks: [],
+  authorDid: "did:example:author", authorName: "Editor", createdAt: 0,
+};
+
+function feedItem(id: string, category: string): FeedItem {
+  return {
+    id, feedId: "feed", feedLabel: "Feed", title: `Headline ${id}`,
+    link: `https://${id}.example.com/story`, summary: "", publishedAt: 0, fetchedAt: 0, category,
+  };
+}
 
 const sharedProps = {
   roomId: "",
@@ -71,6 +112,50 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     expect(emptyState.getByText(copy.articlesEmpty)).toBeTruthy();
     fireEvent.click(emptyState.getByRole("button", { name: copy.openHome }));
     expect(programProps.onOpenHome).toHaveBeenCalledOnce();
+  });
+
+  it("shows how to add a first feed when the home inbox has no feeds", async () => {
+    const view = render(<LocaleProvider><FeedView {...feedProps} globalArticles={[receivedArticle]} /></LocaleProvider>);
+    const inbox = within(view.container.querySelector(".feed-inbox")!);
+    const copy = messages.feed;
+
+    expect(inbox.getByText(copy.inboxNoFeedsTitle)).toBeTruthy();
+    expect(inbox.getByText(copy.inboxNoFeedsDescription)).toBeTruthy();
+    expect(inbox.queryByText(copy.inboxCaughtUpTitle)).toBeNull();
+    fireEvent.click(inbox.getByRole("button", { name: copy.inboxAddFirstFeed }));
+    const field = view.getByPlaceholderText(copy.urlPlaceholder);
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("tells a reader with feeds that they are caught up and offers a refresh", () => {
+    saveFeeds([{ id: "saved", url: "https://example.test/feed", label: "Saved", enabled: false, addedAt: 0 }]);
+    const view = render(<LocaleProvider><FeedView {...feedProps} globalArticles={[receivedArticle]} /></LocaleProvider>);
+    const inbox = within(view.container.querySelector(".feed-inbox")!);
+    const copy = messages.feed;
+
+    expect(inbox.getByText(copy.inboxCaughtUpTitle)).toBeTruthy();
+    expect(inbox.getByText(copy.inboxCaughtUpDescription)).toBeTruthy();
+    expect(inbox.queryByText(copy.inboxNoFeedsTitle)).toBeNull();
+    expect(inbox.getByRole("button", { name: copy.refreshNow })).toBeTruthy();
+  });
+
+  it("explains when the category filter hides every item and clears it", () => {
+    const inboxProps = {
+      hasFeeds: true, selectedIds: new Set<string>(),
+      onToggleSelect: vi.fn(), onSelectMany: vi.fn(), onOpenItem: vi.fn(),
+    };
+    const view = render(<LocaleProvider><FeedInbox {...inboxProps} items={[feedItem("tech", "tech"), feedItem("biz", "business")]} /></LocaleProvider>);
+    fireEvent.click(view.getByRole("button", { name: messages.common.categoryTech }));
+    // A refresh drops the only item in the chosen category.
+    view.rerender(<LocaleProvider><FeedInbox {...inboxProps} items={[feedItem("biz", "business")]} /></LocaleProvider>);
+    const emptyState = within(view.container.querySelector(".empty-state")!);
+    const copy = messages.feed;
+
+    expect(emptyState.getByText(copy.inboxFilterEmptyTitle)).toBeTruthy();
+    expect(emptyState.getByText(copy.inboxFilterEmptyDescription)).toBeTruthy();
+    fireEvent.click(emptyState.getByRole("button", { name: copy.inboxClearFilter }));
+    expect(view.container.querySelector(".empty-state")).toBeNull();
+    expect(view.getByText("Headline biz")).toBeTruthy();
   });
 });
 
