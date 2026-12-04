@@ -7,12 +7,17 @@ import { useNewsRoom } from "./hooks/useNewsRoom";
 import { LocaleProvider } from "./lib/i18n";
 import { en, ja } from "./lib/i18n/messages";
 import { zh } from "./lib/i18n/locales/zh";
+import { resetKvStoreForTests } from "./lib/kvStore";
 import { isOnboardingDone } from "./lib/onboarding";
 import { SAMPLE_ARTICLE } from "./lib/sampleArticle";
 import type { NewsArticle } from "./types";
 
 vi.mock("./hooks/useNewsRoom", () => ({ useNewsRoom: vi.fn() }));
-vi.mock("./hooks/useAgentTools", () => ({ useAgentTools: vi.fn() }));
+vi.mock("./hooks/useAgentTools", () => ({
+  useAgentTools: () => ({
+    enabled: false, updateEnabled: vi.fn(), provider: null, status: { state: "unpaired" },
+  }),
+}));
 vi.mock("./hooks/useNetworkProviderHost", () => ({ useNetworkProviderHost: vi.fn() }));
 vi.mock("./lib/kvStore", async (importOriginal) => ({
   ...await importOriginal<typeof import("./lib/kvStore")>(),
@@ -42,6 +47,7 @@ function stubRoom(state: Partial<ReturnType<typeof useNewsRoom>>) {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  resetKvStoreForTests();
   history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -64,6 +70,50 @@ describe.each([
     const view = render(<LocaleProvider><App /></LocaleProvider>);
 
     view.getByRole("heading", { name: messages.onboarding.welcomeTitle });
+    const { violations } = await axe.run(view.container, {
+      // Theme token contrast is covered separately. Rendered contrast requires a browser.
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))
+      .toEqual([]);
+  });
+});
+
+const feedItem = {
+  id: "feed-item", feedId: "feed", feedLabel: "Example Feed", title: "Feed story",
+  link: "https://example.com/story", summary: "A short summary.", publishedAt: 1, fetchedAt: 1,
+};
+
+describe.each([
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+])("main tabs at $width × $height", ({ width, height }) => {
+  const { happyDOM } = window as unknown as HappyWindow;
+  const originalViewport = { width: window.innerWidth, height: window.innerHeight };
+  afterEach(() => happyDOM.setViewport(originalViewport));
+
+  it.each<[string, () => void, (view: ReturnType<typeof render>) => unknown]>([
+    ["feed", () => {
+      localStorage.setItem("tc-news:feeds", JSON.stringify([
+        { id: "feed", url: "https://example.com/feed.xml", label: "Example Feed", enabled: true, addedAt: 1 },
+      ]));
+      localStorage.setItem("tc-news:feed-items", JSON.stringify([feedItem]));
+    }, (view) => view.findAllByText(feedItem.title)],
+    ["shared", () => {}, (view) => view.findAllByText(sharedArticle.title)],
+    ["program", () => {}, (view) => view.getByRole("heading", { name: en.program.createHeading })],
+    ["settings", () => {}, (view) => view.getByRole("heading", { name: en.settings.title })],
+  ])("passes axe checks on the %s tab", async (tab, seed, ready) => {
+    stubRoom({ connected: true, sharedArticles: [sharedArticle] });
+    happyDOM.setViewport({ width, height });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    localStorage.setItem("tc-news:locale", "en");
+    localStorage.setItem("tc-news:onboarding-done", "1");
+    seed();
+    history.replaceState(null, "", `/#/${tab}`);
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+    await ready(view);
+    expect(view.queryByRole("dialog", { name: en.onboarding.dialogAria })).toBeNull();
     const { violations } = await axe.run(view.container, {
       // Theme token contrast is covered separately. Rendered contrast requires a browser.
       rules: { "color-contrast": { enabled: false } },
