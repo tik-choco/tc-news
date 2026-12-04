@@ -4,6 +4,7 @@ import type { Window as HappyWindow } from "happy-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app";
 import { useNewsRoom } from "./hooks/useNewsRoom";
+import { upsertMyArticle } from "./lib/articleStore";
 import { LocaleProvider } from "./lib/i18n";
 import { en, ja } from "./lib/i18n/messages";
 import { zh } from "./lib/i18n/locales/zh";
@@ -250,6 +251,48 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and the existing
   expect(view.queryByRole("dialog", { name: messages.onboarding.dialogAria })).toBeNull();
   expect(home.getByRole("button", { name: messages.feed.starterAdd })).toBeTruthy();
   expect(home.getByRole("link", { name: messages.feed.starterOwn })).toBeTruthy();
+});
+
+it.each([
+  ["en", en, "Explore RSS feeds"],
+  ["ja", ja, "RSSフィードを探す"],
+  ["zh", zh, "探索 RSS 订阅源"],
+] as const)("opens and focuses Home starter feeds from the welcome sample (%s)", (locale, messages, label) => {
+  stubRoom({});
+  const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+  vi.stubGlobal("fetch", fetch);
+  localStorage.setItem("tc-news:locale", locale);
+  history.replaceState(null, "", "/#/settings");
+  const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+  const welcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
+  fireEvent.click(welcome.getByRole("button", { name: messages.onboarding.welcomeReadSample }));
+  const reader = view.getByRole("dialog", { name: SAMPLE_ARTICLE.title });
+  fireEvent.click(within(reader).getByRole("button", { name: label }));
+
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect(location.hash).toBe("#/feed");
+  expect(isOnboardingDone()).toBe(true);
+  const home = within(view.getByRole("main"));
+  expect(document.activeElement).toBe(home.getByRole("button", { name: messages.feed.starterAdd }));
+  expect(home.getByRole("link", { name: messages.feed.starterOwn })).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("keeps the existing actions in an ordinary article reader", async () => {
+  stubRoom({});
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+  localStorage.setItem("tc-news:locale", "en");
+  localStorage.setItem("tc-news:onboarding-done", "1");
+  upsertMyArticle(sharedArticle);
+  history.replaceState(null, "", `/#/feed/${sharedArticle.id}`);
+  const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+  const reader = within(await view.findByRole("dialog", { name: sharedArticle.title }));
+  expect(reader.queryByRole("button", { name: en.onboarding.exploreFeeds })).toBeNull();
+  expect(reader.getByRole("button", { name: en.articles.shareToRoom })).toBeTruthy();
+  expect(reader.getByRole("button", { name: en.articles.shareToChat })).toBeTruthy();
+  expect(reader.getByRole("button", { name: en.common.delete })).toBeTruthy();
 });
 
 it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Everyone (%s)", (locale, messages) => {

@@ -402,6 +402,7 @@ export const fr: Messages = {
     readSample: "Lire un exemple d’article",
     welcomeReadShared: "Lire les actualités partagées (en ligne)",
     welcomeReadSample: "Lire un exemple d’article (hors ligne)",
+    exploreFeeds: "Explorer les flux RSS",
     setupCreation: "Configurer la création d'articles",
     saveAndNext: "Enregistrer et continuer",
     finish: "Terminer",

@@ -23,6 +23,7 @@ function seedConnection() {
 function renderOnboarding(wrapper?: typeof LocaleProvider) {
   const callbacks = {
     onStartReading: vi.fn(),
+    onExploreFeeds: vi.fn(),
     onClose: vi.fn(),
     onSettingsChange: vi.fn(),
   };
@@ -102,10 +103,10 @@ describe("Onboarding", () => {
   });
 
   it.each([
-    ["ja", "サンプル記事を読む（オフライン）", "ニュースを読む"],
-    ["en", "Read a sample article (offline)", "Read news"],
-    ["zh", "阅读示例文章（可离线）", "阅读新闻"],
-  ])("starts reading from the offline sample without saving settings in %s", (locale, sampleName, actionName) => {
+    ["ja", "サンプル記事を読む（オフライン）", "RSSフィードを探す"],
+    ["en", "Read a sample article (offline)", "Explore RSS feeds"],
+    ["zh", "阅读示例文章（可离线）", "探索 RSS 订阅源"],
+  ])("opens RSS setup from the offline sample without saving settings in %s", (locale, sampleName, actionName) => {
     localStorage.setItem("tc-news:locale", locale);
     const fetch = vi.fn(() => Promise.reject(new Error("Network blocked")));
     vi.stubGlobal("fetch", fetch);
@@ -116,7 +117,7 @@ describe("Onboarding", () => {
     const dialog = view.getByRole("dialog", { name: "サンプル記事 / Sample article / 示例文章" });
     fireEvent.click(within(dialog).getByRole("button", { name: actionName }));
 
-    expect(view.onStartReading).toHaveBeenCalledOnce();
+    expect(view.onExploreFeeds).toHaveBeenCalledOnce();
     expect(view.onClose).not.toHaveBeenCalled();
     expect(view.onSettingsChange).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();

@@ -15,7 +15,7 @@ import { setArticleRead } from "../lib/articleReadState";
 // background/interval refreshes. 「編集部生成」ボタンと自動生成は
 // orchestrator→worker のfan-out経路(lib/orchestrate.ts)を使い、選択/新着の
 // アイテム群を複数記事に振り分けて並列生成する。
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
 import { Radio } from "lucide-preact";
 import type { AppSettings, FeedItem, NewsArticle, RadioProgram } from "../types";
@@ -116,6 +116,7 @@ export function FeedView(props: {
   /** "#/feed/<id>" 由来の深リンク先id(旧 "#/articles/<id>" もhashRoute側で
    * feedへのエイリアスとして解決済み)。 */
   deepLinkId?: string | null;
+  focusFeedSetup?: boolean;
   onSelectionChange?: (id: string | null) => void;
   /** Reports how many stories arrived since the last visit (Home tab badge / page title). */
   onNewSinceLastVisitChange?: (count: number) => void;
@@ -160,6 +161,8 @@ export function FeedView(props: {
   const [orchestrateProgress, setOrchestrateProgress] = useState<string | null>(null);
   const [showSample, setShowSample] = useState(false);
   const sampleButton = useRef<HTMLButtonElement>(null);
+  const starterButton = useRef<HTMLButtonElement>(null);
+  const firstSourceButton = useRef<HTMLButtonElement>(null);
   const [openItem, setOpenItem] = useState<FeedItem | null>(null);
   // Reader modal for "your articles" (旧ArticlesViewの activeId 相当)。
   const [openArticleId, setOpenArticleId] = useState<string | null>(null);
@@ -211,6 +214,13 @@ export function FeedView(props: {
     safeSetItem(SIDEBAR_COLLAPSED_KEY, "0");
     setFeedFormFocusRequest((request) => request + 1);
   }
+
+  useLayoutEffect(() => {
+    if (!props.focusFeedSetup) return;
+    const target = starterButton.current ?? firstSourceButton.current;
+    if (target) target.focus();
+    else openFeedManager();
+  }, [props.focusFeedSetup]);
 
   function toggleSidebarCollapsed() {
     setSidebarCollapsed((prev) => {
@@ -484,8 +494,8 @@ export function FeedView(props: {
     if (addStarterFeeds(sources)) setStartedStarterCollection(true);
   }
 
-  const starterFeedActions = starterFeeds.map((source) => (
-    <button key={source.url} type="button" class="btn btn-ghost" disabled={refreshing}
+  const starterFeedActions = starterFeeds.map((source, index) => (
+    <button key={source.url} ref={index === 0 ? firstSourceButton : undefined} type="button" class="btn btn-ghost" disabled={refreshing}
       onClick={() => startFeeds([source])}>
       {t("feed.starterAddSource", { source: source.label })}
     </button>
@@ -553,7 +563,7 @@ export function FeedView(props: {
           <div class="feed-starter">
             <p>{t("feed.starterIntro")}</p>
             <div class="feed-starter-actions">
-              <button type="button" class="btn btn-primary" disabled={refreshing} onClick={() => startFeeds(starterFeeds)}>
+              <button ref={starterButton} type="button" class="btn btn-primary" disabled={refreshing} onClick={() => startFeeds(starterFeeds)}>
                 {t("feed.starterAdd")}
               </button>
               <a href="#feed-settings" onClick={(event) => {

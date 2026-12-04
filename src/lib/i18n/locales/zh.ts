@@ -388,6 +388,7 @@ export const zh: Messages = {
     readSample: "阅读示例文章",
     welcomeReadShared: "阅读共享新闻（需联网）",
     welcomeReadSample: "阅读示例文章（可离线）",
+    exploreFeeds: "探索 RSS 订阅源",
     setupCreation: "设置文章创作",
     saveAndNext: "保存并继续",
     finish: "完成",

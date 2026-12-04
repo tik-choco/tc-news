@@ -390,6 +390,7 @@ export const ko: Messages = {
     readSample: "예시 기사 읽기",
     welcomeReadShared: "공유 뉴스 읽기(온라인)",
     welcomeReadSample: "예시 기사 읽기(오프라인)",
+    exploreFeeds: "RSS 피드 찾아보기",
     setupCreation: "기사 작성 설정",
     saveAndNext: "저장하고 계속",
     finish: "완료",

@@ -58,6 +58,7 @@ export function Onboarding(props: {
   settings: AppSettings;
   onSettingsChange: (next: AppSettings) => void;
   onStartReading: () => void;
+  onExploreFeeds: () => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -162,9 +163,9 @@ export function Onboarding(props: {
         focusClose
         footer={
           <footer class="ob-sample-footer">
-            <button class="ob-btn ob-btn-accent" type="button" onClick={props.onStartReading}>
+            <button class="ob-btn ob-btn-accent" type="button" onClick={props.onExploreFeeds}>
               <Newspaper size={16} />
-              {t("onboarding.start")}
+              {t("onboarding.exploreFeeds")}
             </button>
           </footer>
         }

@@ -145,7 +145,11 @@ export function App() {
   // First-run wizard: shown once on a fresh install, and re-openable from the
   // settings screen. Closing it (any path) marks onboarding done.
   const [showOnboarding, setShowOnboarding] = useState(() => shouldShowOnboarding());
-  useEffect(() => subscribeOnboardingRequests(() => setShowOnboarding(true)), []);
+  const [focusFeedSetup, setFocusFeedSetup] = useState(false);
+  useEffect(() => subscribeOnboardingRequests(() => {
+    setFocusFeedSetup(false);
+    setShowOnboarding(true);
+  }), []);
 
   function closeOnboarding() {
     markOnboardingDone();
@@ -156,6 +160,13 @@ export function App() {
     closeOnboarding();
     // Reopening from Settings should lead back to news; preserve article links elsewhere.
     if (tab === "settings") selectTab("feed");
+  }
+
+  function exploreFeeds() {
+    closeOnboarding();
+    selectTab("feed");
+    handleHomeSelectionChange(null);
+    setFocusFeedSetup(true);
   }
 
   const theme = useTheme();
@@ -245,6 +256,7 @@ export function App() {
   useEffect(() => {
     return onHashChange((state) => {
       if (!state.tab) return;
+      setFocusFeedSetup(false);
       setOpenGeneralSettings(false);
       setTab(state.tab);
       if (state.tab === "feed") setHomeDeepLinkId(state.articleId);
@@ -253,6 +265,7 @@ export function App() {
   }, []);
 
   function selectTab(next: MainTab, openGeneral = false) {
+    setFocusFeedSetup(false);
     setOpenGeneralSettings(openGeneral);
     setTab(next);
     const id = next === "feed" ? homeDeepLinkId : next === "shared" ? sharedDeepLinkId : null;
@@ -560,6 +573,7 @@ export function App() {
             }}
             onTranslate={handleTranslateOwnArticle}
             chatRoomId={settings.roomId}
+            focusFeedSetup={focusFeedSetup}
             deepLinkId={homeDeepLinkId}
             onSelectionChange={handleHomeSelectionChange}
             onNewSinceLastVisitChange={setNewSinceLastVisit}
@@ -707,6 +721,7 @@ export function App() {
           settings={settings}
           onSettingsChange={handleSettingsChange}
           onStartReading={startReading}
+          onExploreFeeds={exploreFeeds}
           onClose={closeOnboarding}
         />
       )}
