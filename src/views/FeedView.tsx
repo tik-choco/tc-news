@@ -25,6 +25,7 @@ import { generateArticle } from "../lib/generate";
 import { runOrchestratedGeneration } from "../lib/orchestrate";
 import { isMuted, loadMutedDids } from "../lib/muteStore";
 import { groupNearDuplicateItems } from "../lib/feedDedupe";
+import { countNewSinceLastVisit } from "../lib/newSinceLastVisit";
 import { loadPrograms } from "../lib/programStore";
 import { subscribeKvHydrated } from "../lib/kvStore";
 import { enqueueJob, findPendingJob, isCancelError } from "../lib/jobQueue";
@@ -116,6 +117,8 @@ export function FeedView(props: {
    * feedへのエイリアスとして解決済み)。 */
   deepLinkId?: string | null;
   onSelectionChange?: (id: string | null) => void;
+  /** Reports how many stories arrived since the last visit (Home tab badge / page title). */
+  onNewSinceLastVisitChange?: (count: number) => void;
 }): JSX.Element {
   const {
     settings,
@@ -142,6 +145,11 @@ export function FeedView(props: {
   const { locale } = useLocale();
   const { feeds, addFeed, addStarterFeeds, removeFeed, toggleFeed, updateFeed, items, refreshing, refreshAll, lastRefreshedAt, errors } =
     useFeeds(settings);
+  const newSinceLastVisit = useMemo(() => countNewSinceLastVisit(items, lastVisitAt), [items, lastVisitAt]);
+  const onNewSinceLastVisitChange = props.onNewSinceLastVisitChange;
+  useEffect(() => {
+    onNewSinceLastVisitChange?.(newSinceLastVisit);
+  }, [newSinceLastVisit, onNewSinceLastVisitChange]);
 
   const [startedStarterCollection, setStartedStarterCollection] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

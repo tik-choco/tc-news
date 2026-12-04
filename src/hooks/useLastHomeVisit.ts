@@ -3,7 +3,8 @@ import { safeSetItem } from "../lib/safeStorage";
 
 const STORAGE_KEY = "tc-news:last-home-visit";
 
-function readLastVisit(): number | null {
+/** The stored end of the previous Home visit, or null before the first one. */
+export function readLastVisit(): number | null {
   try {
     const timestamp = Number(localStorage.getItem(STORAGE_KEY));
     return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null;

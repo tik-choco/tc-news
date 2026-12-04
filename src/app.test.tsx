@@ -228,6 +228,73 @@ it.each<[Partial<ReturnType<typeof useNewsRoom>>, string]>([
   expect(view.queryByRole("link", { name: en.onboarding.readSample })).toBeNull();
 });
 
+describe("new since the last visit", () => {
+  function seedFeed(lastVisitAt: number | null) {
+    localStorage.setItem("tc-news:onboarding-done", "1");
+    localStorage.setItem("tc-news:feeds", JSON.stringify([
+      { id: "feed", url: "https://example.com/feed.xml", label: "Example Feed", enabled: true, addedAt: 1 },
+    ]));
+    localStorage.setItem("tc-news:feed-items", JSON.stringify([
+      { ...feedItem, id: "old", title: "Old harbour reopens", link: "https://example.com/old", fetchedAt: 500 },
+      { ...feedItem, id: "a", title: "Rain expected over the weekend", link: "https://example.com/a", fetchedAt: 2000 },
+      { ...feedItem, id: "b", title: "Library extends opening hours", link: "https://example.com/b", fetchedAt: 2000 },
+      { ...feedItem, id: "c", title: "New cycle lanes open downtown", link: "https://example.com/c", fetchedAt: 2000 },
+    ]));
+    if (lastVisitAt != null) localStorage.setItem("tc-news:last-home-visit", String(lastVisitAt));
+  }
+
+  afterEach(() => {
+    document.title = "TC News";
+  });
+
+  it.each(Object.entries({ ja, en, zh }))("shows the count on the Home tab and in the title (%s)", async (locale, messages) => {
+    stubRoom({ connected: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    localStorage.setItem("tc-news:locale", locale);
+    document.title = "TC News";
+    seedFeed(1000);
+    history.replaceState(null, "", "/#/program");
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+    const label = messages.feed.newSinceVisitBadge.replace("{count}", "3");
+    const badge = view.getByLabelText(label);
+    expect(badge.textContent).toBe("3");
+    expect(badge.closest("button")?.textContent).toContain(messages.feed.tabLabel);
+    expect(document.title).toBe("(3) TC News");
+    const { violations } = await axe.run(view.container.querySelector("nav")!, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations).toEqual([]);
+
+    // On Home the inbox marks the new stories; the title keeps the count.
+    fireEvent.click(badge.closest("button")!);
+    await view.findAllByText("Rain expected over the weekend");
+    expect(view.queryByLabelText(label)).toBeNull();
+    expect(document.title).toBe("(3) TC News");
+
+    // Leaving Home ends the visit, so nothing is new any more.
+    const tabs = within(view.getByRole("navigation"));
+    fireEvent.click(tabs.getByRole("button", { name: messages.settings.tabLabel }));
+    expect(view.queryByLabelText(label)).toBeNull();
+    expect(document.title).toBe("TC News");
+  });
+
+  it.each(Object.entries({ ja, en, zh }))("shows no badge or title count when nothing is new (%s)", (locale, messages) => {
+    stubRoom({ connected: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    localStorage.setItem("tc-news:locale", locale);
+    document.title = "TC News";
+    seedFeed(5000);
+    history.replaceState(null, "", "/#/program");
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+    const homeTab = within(view.getByRole("navigation")).getByRole("button", { name: messages.feed.tabLabel });
+    expect(homeTab.querySelector(".tab-badge")).toBeNull();
+    expect(view.queryByLabelText(messages.feed.newSinceVisitBadge.replace("{count}", "0"))).toBeNull();
+    expect(document.title).toBe("TC News");
+  });
+});
+
 describe("automatic room recovery", () => {
   function renderRecovery(state: Partial<ReturnType<typeof useNewsRoom>>) {
     vi.useFakeTimers();

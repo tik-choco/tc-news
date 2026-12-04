@@ -41,6 +41,9 @@ import { useNetworkProviderHost } from "./hooks/useNetworkProviderHost";
 import { useNewsRoom } from "./hooks/useNewsRoom";
 import { useNewsRoomRecovery } from "./hooks/useNewsRoomRecovery";
 import { useUnreadShared } from "./hooks/useUnreadShared";
+import { readLastVisit } from "./hooks/useLastHomeVisit";
+import { loadFeedItems } from "./lib/feedStore";
+import { countNewSinceLastVisit } from "./lib/newSinceLastVisit";
 import { ensureDidIdentity } from "./crypto/didIdentity";
 import { publishArticleToChat } from "./lib/chatShare";
 import { LOCALE_LABELS, useT, type Locale } from "./lib/i18n";
@@ -189,6 +192,25 @@ export function App() {
   const allSharedPrograms = dedupeById([...sharedPrograms, ...globalRoom.sharedPrograms]);
 
   const unread = useUnreadShared([...sharedArticles, ...globalRoom.sharedArticles], tab === "shared");
+
+  // Stories that arrived since the last Home visit, for the Home tab badge and
+  // the page title. While Home is mounted it reports the live count; on the
+  // other tabs (or before the stored feed items hydrate) read it from storage.
+  const homeMounted = tab === "feed" && !showOnboarding;
+  const [newSinceLastVisit, setNewSinceLastVisit] = useState(
+    () => countNewSinceLastVisit(loadFeedItems(), readLastVisit()),
+  );
+  useEffect(() => {
+    if (homeMounted) return;
+    const recount = () => setNewSinceLastVisit(countNewSinceLastVisit(loadFeedItems(), readLastVisit()));
+    recount();
+    return subscribeKvHydrated(recount);
+  }, [homeMounted]);
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\+?\)\s*/, "");
+    const count = newSinceLastVisit > 99 ? "99+" : String(newSinceLastVisit);
+    document.title = newSinceLastVisit > 0 ? `(${count}) ${base}`.trim() : base;
+  }, [newSinceLastVisit]);
 
   useEffect(() => {
     ensureDidIdentity()
@@ -467,6 +489,11 @@ export function App() {
                   {unread > 99 ? "99+" : unread}
                 </span>
               )}
+              {id === "feed" && tab !== "feed" && newSinceLastVisit > 0 && (
+                <span class="tab-badge" aria-label={t("feed.newSinceVisitBadge", { count: newSinceLastVisit })}>
+                  {newSinceLastVisit > 99 ? "99+" : newSinceLastVisit}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -535,6 +562,7 @@ export function App() {
             chatRoomId={settings.roomId}
             deepLinkId={homeDeepLinkId}
             onSelectionChange={handleHomeSelectionChange}
+            onNewSinceLastVisitChange={setNewSinceLastVisit}
             globalArticles={settings.roomId === GLOBAL_ARTICLES_ROOM_ID ? sharedArticles : globalRoom.sharedArticles}
             globalConnected={settings.roomId === GLOBAL_ARTICLES_ROOM_ID ? connected : globalRoom.connected}
             onOpenGlobal={handleOpenGlobal}

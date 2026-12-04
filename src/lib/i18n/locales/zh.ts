@@ -90,6 +90,7 @@ export const zh: Messages = {
     // now a collapsible secondary section below the article grids)
     inboxHeading: "新条目",
     inboxNewSinceVisit: "自上次访问以来的新条目",
+    newSinceVisitBadge: "{count} 条新内容",
     inboxHint: "选择条目，AI会将其整理成文章",
     inboxCollapseAria: "收起新条目",
     inboxExpandAria: "展开新条目",

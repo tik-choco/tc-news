@@ -14,6 +14,7 @@ import { EmptyState } from "./EmptyState";
 import { ARTICLE_CATEGORIES, categoryLabelKey, coerceCategory, type ArticleCategory } from "../lib/categories";
 import { useLocale, useT, type Locale } from "../lib/i18n";
 import { groupNearDuplicateItems } from "../lib/feedDedupe";
+import { isNewSinceLastVisit } from "../lib/newSinceLastVisit";
 import { safeSetItem } from "../lib/safeStorage";
 import type { InterestState } from "../lib/recommendationTypes";
 import { feedCandidate } from "../lib/recommendationCandidates";
@@ -320,8 +321,7 @@ export function FeedInbox(props: {
     const newGroups: typeof filteredGroups = [];
     const olderGroups: typeof filteredGroups = [];
     for (const group of filteredGroups) {
-      const arrivedAt = group.item.fetchedAt || group.item.publishedAt;
-      (arrivedAt > lastVisitAt ? newGroups : olderGroups).push(group);
+      (isNewSinceLastVisit(group.item, lastVisitAt) ? newGroups : olderGroups).push(group);
     }
     return { visibleGroups: [...newGroups, ...olderGroups], newCount: newGroups.length };
   }, [filteredGroups, props.lastVisitAt]);
