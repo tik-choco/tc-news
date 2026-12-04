@@ -30,8 +30,7 @@ import { loadPrograms } from "../lib/programStore";
 import { subscribeKvHydrated } from "../lib/kvStore";
 import { enqueueJob, findPendingJob, isCancelError } from "../lib/jobQueue";
 import { useJobQueue } from "../hooks/useJobQueue";
-import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
-import { ArticleReaderDialog } from "../components/ArticleReaderDialog";
+import { SampleArticleReader } from "../components/SampleArticleReader";
 import { ArticleReaderModal } from "../components/ArticleReaderModal";
 import { FeedItemModal } from "../components/FeedItemModal";
 import { FeedManageSidebar } from "../components/FeedManageSidebar";
@@ -102,6 +101,7 @@ export function FeedView(props: {
   globalConnected: boolean;
   /** idありなら「みんな」タブのそのグローバル記事のリーダーへ、nullならグローバル一覧へ移動。 */
   onOpenGlobal: (id: string | null) => void;
+  onReadShared: () => void;
   /** room+globalの受信済み番組(App層で既にdedup済み)。ホームの音声セクション用。 */
   sharedPrograms: RadioProgram[];
   /** 番組カードからスタジオタブへ、そのidの番組を選択した状態で遷移する。 */
@@ -129,6 +129,7 @@ export function FeedView(props: {
     globalArticles,
     globalConnected,
     onOpenGlobal,
+    onReadShared,
     sharedPrograms,
     onOpenProgram,
     onArticleGenerated,
@@ -674,9 +675,8 @@ export function FeedView(props: {
       ) : null}
 
       {showSample ? (
-        <ArticleReaderDialog
-          article={SAMPLE_ARTICLE}
-          focusClose
+        <SampleArticleReader
+          onReadShared={onReadShared}
           onClose={() => {
             setShowSample(false);
             sampleButton.current?.focus();

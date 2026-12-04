@@ -19,6 +19,7 @@ const props = {
   globalArticles: [],
   globalConnected: false,
   onOpenGlobal: vi.fn(),
+  onReadShared: vi.fn(),
   sharedPrograms: [],
   onOpenProgram: vi.fn(),
   onArticleGenerated: vi.fn(),

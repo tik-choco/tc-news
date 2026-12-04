@@ -161,6 +161,12 @@ export function App() {
     if (tab === "settings") selectTab("feed");
   }
 
+  function readSharedNews() {
+    closeOnboarding();
+    selectTab("shared");
+    handleSharedSelectionChange(null);
+  }
+
   function exploreFeeds() {
     closeOnboarding();
     selectTab("feed");
@@ -593,6 +599,7 @@ export function App() {
             globalArticles={settings.roomId === GLOBAL_ARTICLES_ROOM_ID ? sharedArticles : globalRoom.sharedArticles}
             globalConnected={settings.roomId === GLOBAL_ARTICLES_ROOM_ID ? connected : globalRoom.connected}
             onOpenGlobal={handleOpenGlobal}
+            onReadShared={readSharedNews}
             sharedPrograms={allSharedPrograms}
             onOpenProgram={handleOpenProgram}
           />
@@ -738,6 +745,7 @@ export function App() {
           onSettingsChange={handleSettingsChange}
           onStartReading={startReading}
           onExploreFeeds={exploreFeeds}
+          onReadShared={readSharedNews}
           onClose={closeOnboarding}
         />
       )}

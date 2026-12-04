@@ -296,6 +296,48 @@ it.each([
   expect(fetch).not.toHaveBeenCalled();
 });
 
+describe.each(["welcome", "empty Home"] as const)("reading shared news from the %s sample", (entry) => {
+  it.each([
+    ["ja", ja, "共有ニュースを読む（オンライン）"],
+    ["en", en, "Read shared news (online)"],
+    ["zh", zh, "阅读共享新闻（需联网）"],
+  ] as const)("opens Everyone in %s", (locale, messages, label) => {
+    const failed = entry === "empty Home";
+    stubRoom(failed ? { joinFailed: true } : { connected: true, sharedArticles: [sharedArticle] });
+    const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem("tc-news:locale", locale);
+    if (failed) {
+      localStorage.setItem("tc-news:onboarding-done", "1");
+    } else {
+      history.replaceState(null, "", "/#/settings");
+    }
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+    const sampleLabel = failed ? messages.onboarding.readSample : messages.onboarding.welcomeReadSample;
+
+    fireEvent.click(view.getByRole("button", { name: sampleLabel }));
+    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+    fireEvent.click(reader.getByRole("button", { name: label }));
+
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(isOnboardingDone()).toBe(true);
+    expect(location.hash).toBe("#/shared");
+    expect(view.getByRole("button", { name: messages.shared.tabLabel }).getAttribute("aria-current")).toBe("page");
+    if (failed) {
+      expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
+      expect(view.getByRole("button", { name: messages.feed.starterRetry })).toBeTruthy();
+      fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
+      const recoveryReader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+      fireEvent.click(recoveryReader.getByRole("button", { name: label }));
+      expect(view.queryByRole("dialog")).toBeNull();
+      expect(view.getByRole("button", { name: messages.feed.starterRetry })).toBeTruthy();
+    } else {
+      expect(view.getByText(sharedArticle.title)).toBeTruthy();
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("empty Home at 390px", () => {
   const { happyDOM } = window as unknown as HappyWindow;
   const originalViewport = { width: window.innerWidth, height: window.innerHeight };
@@ -341,6 +383,7 @@ it("keeps the existing actions in an ordinary article reader", async () => {
 
   const reader = within(await view.findByRole("dialog", { name: sharedArticle.title }));
   expect(reader.queryByRole("button", { name: en.onboarding.exploreFeeds })).toBeNull();
+  expect(reader.queryByRole("button", { name: en.onboarding.welcomeReadShared })).toBeNull();
   expect(reader.getByRole("button", { name: en.articles.shareToRoom })).toBeTruthy();
   expect(reader.getByRole("button", { name: en.articles.shareToChat })).toBeTruthy();
   expect(reader.getByRole("button", { name: en.common.delete })).toBeTruthy();

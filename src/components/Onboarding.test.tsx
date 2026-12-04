@@ -24,6 +24,7 @@ function renderOnboarding(wrapper?: typeof LocaleProvider) {
   const callbacks = {
     onStartReading: vi.fn(),
     onExploreFeeds: vi.fn(),
+    onReadShared: vi.fn(),
     onClose: vi.fn(),
     onSettingsChange: vi.fn(),
   };

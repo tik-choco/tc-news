@@ -26,8 +26,7 @@ import { updateLlmConfig } from "../lib/llmConfigStore";
 import { requestChatCompletion } from "../lib/llm";
 import { ModelField } from "../views/SettingsView";
 import { useT } from "../lib/i18n";
-import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
-import { ArticleReaderDialog } from "./ArticleReaderDialog";
+import { SampleArticleReader } from "./SampleArticleReader";
 import "../styles/onboarding.css";
 
 const SETUP_STEPS = ["llm", "name", "tour"] as const;
@@ -60,6 +59,7 @@ export function Onboarding(props: {
   onSettingsChange: (next: AppSettings) => void;
   onStartReading: () => void;
   onExploreFeeds: () => void;
+  onReadShared: () => void;
   onClose: () => void;
 }) {
   const t = useT();
@@ -160,22 +160,18 @@ export function Onboarding(props: {
 
   if (showSample) {
     return (
-      <ArticleReaderDialog
-        article={SAMPLE_ARTICLE}
-        focusClose
-        footer={
-          <footer class="ob-sample-footer">
-            <button class="ob-btn ob-btn-accent" type="button" onClick={props.onExploreFeeds}>
-              <Newspaper size={16} />
-              {t("onboarding.exploreFeeds")}
-            </button>
-          </footer>
-        }
+      <SampleArticleReader
+        onReadShared={props.onReadShared}
         onClose={() => {
           restoreSampleFocus.current = true;
           setShowSample(false);
         }}
-      />
+      >
+        <button class="ob-btn" type="button" onClick={props.onExploreFeeds}>
+          <Newspaper size={16} />
+          {t("onboarding.exploreFeeds")}
+        </button>
+      </SampleArticleReader>
     );
   }
 

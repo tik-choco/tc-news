@@ -22,8 +22,7 @@ import {
 } from "lucide-preact";
 import { REACTION_EMOJI, REACTION_KINDS, type NewsArticle, type RadioProgram, type ReactionKind } from "../types";
 import { ArticleCard } from "../components/ArticleCard";
-import { ArticleReaderDialog } from "../components/ArticleReaderDialog";
-import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
+import { SampleArticleReader } from "../components/SampleArticleReader";
 import { ArticleReader } from "../components/ArticleReader";
 import { RecommendationFeedback } from "../components/RecommendationFeedback";
 import { articleCandidate } from "../lib/recommendationCandidates";
@@ -136,6 +135,10 @@ export function SharedView(props: {
 
   const [showSample, setShowSample] = useState(false);
   const sampleLink = useRef<HTMLAnchorElement>(null);
+  function closeSample() {
+    setShowSample(false);
+    sampleLink.current?.focus();
+  }
   const [source, setSource] = useState<Source>("room");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mutedDids, setMutedDids] = useState<string[]>(() => loadMutedDids());
@@ -1052,13 +1055,9 @@ export function SharedView(props: {
       )}
       {showSample ? (
         <div id="sample-article">
-          <ArticleReaderDialog
-            article={SAMPLE_ARTICLE}
-            focusClose
-            onClose={() => {
-              setShowSample(false);
-              sampleLink.current?.focus();
-            }}
+          <SampleArticleReader
+            onReadShared={closeSample}
+            onClose={closeSample}
           />
         </div>
       ) : null}
