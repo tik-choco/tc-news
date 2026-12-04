@@ -331,6 +331,11 @@ export const zh: Messages = {
     voiceLoading: "正在获取语音列表...",
     voiceErrorFallback: "无法获取语音列表，已显示标准语音。您也可以手动输入。",
     voiceFetched: "已获取 {count} 个语音。",
+
+    otherAppsHeading: "其他 TC 应用",
+    otherAppsHint: "与 TC News 同属一个系列的应用，将在新标签页中打开。",
+    otherAppsChatDesc: "可在房间里讨论文章的聊天应用。TC News 可以把文章发送过去。",
+    otherAppsNoteDesc: "用于撰写和整理文章与笔记的笔记应用。",
   },
 
   errors: {

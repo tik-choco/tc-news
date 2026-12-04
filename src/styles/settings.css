@@ -99,6 +99,29 @@
   margin-top: 2px;
 }
 
+/* "Other TC apps": one external link per sibling app, with its one-line
+   description underneath. */
+.settings-app-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-app-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.settings-app-links .field-hint {
+  display: block;
+  margin-top: 2px;
+}
+
 /* --- Save-failure / corrupted-record warnings -------------------------------- */
 /* Mirrors the plain colored-text convention used elsewhere for inline errors
    (.feed-generate-error in generateBar.css, .ob-error in onboarding.css) —

@@ -134,6 +134,12 @@ const ja = {
   voiceLoading: "ボイス一覧を取得中...",
   voiceErrorFallback: "ボイス一覧を取得できないため、標準ボイスを表示しています。手入力もできます。",
   voiceFetched: "{count}件のボイスを取得しました。",
+
+  // ----- ほかのTCアプリ(同じオリジンの姉妹アプリへの外部リンク) ------------
+  otherAppsHeading: "ほかのTCアプリ",
+  otherAppsHint: "TC Newsと同じ仲間のアプリです。新しいタブで開きます。",
+  otherAppsChatDesc: "ルームで記事について話し合えるチャット。TC Newsから記事を送れます。",
+  otherAppsNoteDesc: "記事やメモを書いてまとめられるノートアプリ。",
 };
 
 const en: typeof ja = {
@@ -259,6 +265,11 @@ const en: typeof ja = {
   voiceLoading: "Loading voice list...",
   voiceErrorFallback: "Couldn't load the voice list — showing the standard voices. You can also enter one manually.",
   voiceFetched: "Fetched {count} voice(s).",
+
+  otherAppsHeading: "Other TC apps",
+  otherAppsHint: "Sibling apps in the same family as TC News. They open in a new tab.",
+  otherAppsChatDesc: "Chat rooms for talking about articles. TC News can send articles there.",
+  otherAppsNoteDesc: "A notes app for writing and organizing articles and memos.",
 };
 
 export const settings = { ja, en };

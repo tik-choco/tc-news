@@ -165,6 +165,28 @@ describe.each([
   });
 });
 
+it.each(Object.entries({ ja, en, zh }))("links to the other TC apps from Settings (%s)", (locale, messages) => {
+  stubRoom({ connected: true });
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+  localStorage.setItem("tc-news:locale", locale);
+  localStorage.setItem("tc-news:onboarding-done", "1");
+  history.replaceState(null, "", "/#/settings");
+  const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+  view.getByRole("heading", { name: messages.settings.otherAppsHeading });
+  const apps = within(view.getByRole("list", { name: messages.settings.otherAppsHeading }));
+  for (const [name, path, description] of [
+    ["TC Chat", "tc-chat", messages.settings.otherAppsChatDesc],
+    ["TC Note", "tc-note", messages.settings.otherAppsNoteDesc],
+  ]) {
+    const link = apps.getByRole("link", { name });
+    expect(link.getAttribute("href")).toBe(`https://tik-choco.github.io/${path}/`);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link.closest("li")?.textContent).toContain(description);
+  }
+});
+
 it.each(Object.entries({ en, ja, zh }))("offers offline reading and the existing reading route from welcome (%s)", (locale, messages) => {
   stubRoom({});
   const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));

@@ -333,6 +333,11 @@ export const ko: Messages = {
     voiceLoading: "음성 목록을 가져오는 중...",
     voiceErrorFallback: "음성 목록을 가져올 수 없어 기본 음성을 표시하고 있습니다. 직접 입력할 수도 있습니다.",
     voiceFetched: "{count}개의 음성을 가져왔습니다.",
+
+    otherAppsHeading: "다른 TC 앱",
+    otherAppsHint: "TC News와 같은 계열의 앱입니다. 새 탭에서 열립니다.",
+    otherAppsChatDesc: "룸에서 기사에 대해 이야기하는 채팅 앱. TC News에서 기사를 보낼 수 있습니다.",
+    otherAppsNoteDesc: "기사와 메모를 작성하고 정리하는 노트 앱.",
   },
 
   errors: {

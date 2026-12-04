@@ -34,3 +34,15 @@ it.each(["es", "fr", "ko"] as const)(
     expect(missing).toEqual([]);
   },
 );
+
+const OTHER_APPS_KEYS = ["otherAppsHeading", "otherAppsHint", "otherAppsChatDesc", "otherAppsNoteDesc"] as const;
+
+it.each(Object.entries({ ja, en, zh }))(
+  "%s describes the other TC apps in Settings in its own words",
+  (locale, messages) => {
+    for (const key of OTHER_APPS_KEYS) {
+      expect(messages.settings[key].trim()).not.toBe("");
+      if (locale !== "en") expect(messages.settings[key]).not.toBe(en.settings[key]);
+    }
+  },
+);

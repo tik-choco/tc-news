@@ -343,6 +343,11 @@ export const es: Messages = {
     voiceErrorFallback:
       "No se pudo cargar la lista de voces. Se muestran las voces estándar. También puedes introducir una manualmente.",
     voiceFetched: "Se obtuvieron {count} voz(es).",
+
+    otherAppsHeading: "Otras apps TC",
+    otherAppsHint: "Apps hermanas de la misma familia que TC News. Se abren en una pestaña nueva.",
+    otherAppsChatDesc: "Salas de chat para comentar artículos. TC News puede enviar artículos allí.",
+    otherAppsNoteDesc: "Una app de notas para escribir y organizar artículos y apuntes.",
   },
 
   errors: {

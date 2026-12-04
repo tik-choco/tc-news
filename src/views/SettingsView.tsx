@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { JSX } from "preact";
-import { AlertTriangle, Fingerprint, Settings as SettingsIcon, Sliders, Sparkles, Cpu } from "lucide-preact";
+import { AlertTriangle, ExternalLink, Fingerprint, LayoutGrid, Settings as SettingsIcon, Sliders, Sparkles, Cpu } from "lucide-preact";
 import { MESSAGES_EN, MESSAGES_JA, formatMistaiError } from "@tik-choco/mistai";
 import { LlmSettings, Switch } from "@tik-choco/mistai/preact";
 import "@tik-choco/mistai/ui.css";
@@ -23,6 +23,12 @@ export { ModelField } from "../components/OnboardingModelField";
 import "../styles/components.css";
 import "../styles/settings.css";
 import "../styles/settings-llm.css";
+
+/** Sibling tik-choco apps, deployed next to TC News on the same GitHub Pages origin. */
+export const OTHER_TC_APPS = [
+  { name: "TC Chat", url: "https://tik-choco.github.io/tc-chat/", descKey: "settings.otherAppsChatDesc" },
+  { name: "TC Note", url: "https://tik-choco.github.io/tc-note/", descKey: "settings.otherAppsNoteDesc" },
+] as const;
 
 export function SettingsView({ settings, onSettingsChange, agentTools, openGeneral }: {
   openGeneral?: boolean;
@@ -252,6 +258,21 @@ export function SettingsView({ settings, onSettingsChange, agentTools, openGener
             <button type="button" class="btn btn-primary" onClick={requestOnboarding}>
               <Sparkles size={15} /> {t("onboarding.reopenButton")}
             </button>
+
+            <h2 class="settings-heading" id="settings-other-apps-heading">
+              <LayoutGrid size={16} aria-hidden="true" /> {t("settings.otherAppsHeading")}
+            </h2>
+            <p class="field-hint">{t("settings.otherAppsHint")}</p>
+            <ul class="settings-app-links" aria-labelledby="settings-other-apps-heading">
+              {OTHER_TC_APPS.map((app) => (
+                <li key={app.name}>
+                  <a href={app.url} target="_blank" rel="noopener">
+                    {app.name} <ExternalLink size={13} aria-hidden="true" />
+                  </a>
+                  <span class="field-hint">{t(app.descKey)}</span>
+                </li>
+              ))}
+            </ul>
           </section>
         ) : null}
 
