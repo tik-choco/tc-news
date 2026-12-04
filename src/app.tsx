@@ -14,7 +14,7 @@
 // resolves the legacy "#/articles(/<id>)" hash as a feed-tab alias); and the
 // Shared tab badge tracks unread articles across both rooms.
 import { useAgentTools } from "./hooks/useAgentTools";
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import {
   Globe,
   House,
@@ -239,25 +239,29 @@ export function App() {
 
   useNetworkProviderHost(tab === "settings");
 
-  // #room=<roomId> startup handling: a one-shot deep link that switches the
-  // active room, then clears the hash so the user's own navigation (or a
-  // later reload) doesn't keep re-triggering it.
+  const openLinkedRoom = useCallback((room: string, articleId: string | null) => {
+    if (articleId) {
+      setSharedSourceHint({ source: room === GLOBAL_ARTICLES_ROOM_ID && room !== settings.roomId ? "global" : "room" });
+      if (room === GLOBAL_ARTICLES_ROOM_ID) return;
+    }
+    if (room === settings.roomId) return;
+    const next = { ...settings, roomId: room };
+    saveAppSettings(next);
+    setSettings(next);
+  }, [settings]);
+
   useEffect(() => {
     const h = readHash();
-    if (h.room && h.room !== settings.roomId) {
-      const next: AppSettings = { ...settings, roomId: h.room };
-      saveAppSettings(next);
-      setSettings(next);
+    if (!h.room) return;
+    openLinkedRoom(h.room, h.articleId);
+    if (!h.tab && h.room !== settings.roomId) {
       setTab("shared");
       writeHash("shared", null);
     }
-    // Runs once on mount only — this is a startup one-shot, not a live sync.
+    // Room invitations are applied once on startup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Back/forward (and any other hashchange) reflects into tab + deep-link
-  // state. We don't writeHash back here — the browser already owns the URL
-  // for this case, writing again would just be a no-op loop.
   useEffect(() => {
     return onHashChange((state) => {
       if (!state.tab) return;
@@ -265,9 +269,13 @@ export function App() {
       setOpenGeneralSettings(false);
       setTab(state.tab);
       if (state.tab === "feed") setHomeDeepLinkId(state.articleId);
-      else if (state.tab === "shared") setSharedDeepLinkId(state.articleId);
+      else if (state.tab === "shared") {
+        setSharedSourceHint(null);
+        if (state.room) openLinkedRoom(state.room, state.articleId);
+        setSharedDeepLinkId(state.articleId);
+      }
     });
-  }, []);
+  }, [openLinkedRoom]);
 
   function selectTab(next: MainTab, openGeneral = false) {
     setFocusFeedSetup(false);

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { parseHash } from "./hashRoute";
+import { afterEach, describe, expect, it } from "vitest";
+import { parseHash, readHash, sharedArticleUrl } from "./hashRoute";
 
 describe("parseHash", () => {
   it("returns the empty state for an empty or bare hash", () => {
@@ -63,5 +63,22 @@ describe("parseHash", () => {
     expect(parseHash("#not-a-route")).toEqual({ tab: null, articleId: null, room: null });
     expect(parseHash("#/")).toEqual({ tab: null, articleId: null, room: null });
     expect(parseHash("#room=")).toEqual({ tab: null, articleId: null, room: null });
+  });
+});
+
+describe("sharedArticleUrl", () => {
+  afterEach(() => history.replaceState(null, "", "/"));
+
+  it("round-trips the tab, article id, and room through readHash", () => {
+    history.replaceState(null, "", "/news/?view=compact#/feed");
+    const articleId = "article / #?";
+    const room = "news / 日本語";
+    const url = new URL(sharedArticleUrl(articleId, room));
+
+    expect(url.origin).toBe(location.origin);
+    expect(url.pathname + url.search).toBe("/news/?view=compact");
+    expect(location.hash).toBe("#/feed");
+    history.replaceState(null, "", url.href);
+    expect(readHash()).toEqual({ tab: "shared", articleId, room });
   });
 });

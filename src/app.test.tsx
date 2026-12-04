@@ -4,7 +4,9 @@ import type { Window as HappyWindow } from "happy-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app";
 import { useNewsRoom } from "./hooks/useNewsRoom";
+import { sharedArticleUrl } from "./lib/hashRoute";
 import { loadAppSettings } from "./lib/appSettings";
+import { GLOBAL_ARTICLES_ROOM_ID } from "./lib/newsWire";
 import { saveSharedArticle, upsertMyArticle } from "./lib/articleStore";
 import { LocaleProvider } from "./lib/i18n";
 import { en, ja } from "./lib/i18n/messages";
@@ -606,4 +608,26 @@ describe("automatic room recovery", () => {
     expect(retryJoin).not.toHaveBeenCalled();
     expect(connectedRetry).not.toHaveBeenCalled();
   });
+});
+
+it.each(["linked room", GLOBAL_ARTICLES_ROOM_ID])("opens a copied article link for %s", async (room) => {
+  const originalRoom = loadAppSettings().roomId;
+  localStorage.setItem("tc-news:locale", "en");
+  localStorage.setItem("tc-news:onboarding-done", "1");
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+  stubRoom({ connected: true, sharedArticles: [sharedArticle] });
+  const mockRoom = vi.mocked(useNewsRoom);
+  const base = mockRoom.getMockImplementation()!;
+  mockRoom.mockImplementation((roomId, name, enabled) => ({
+    ...base(roomId, name, enabled),
+    connected: true,
+    sharedArticles: roomId === room ? [sharedArticle] : [],
+  }));
+  history.replaceState(null, "", sharedArticleUrl(sharedArticle.id, room));
+
+  const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+  expect(await view.findByRole("heading", { name: sharedArticle.title, level: 1 })).toBeTruthy();
+  expect(view.getByRole("button", { name: en.articles.copyLink })).toBeTruthy();
+  expect(loadAppSettings().roomId).toBe(room === GLOBAL_ARTICLES_ROOM_ID ? originalRoom : room);
 });

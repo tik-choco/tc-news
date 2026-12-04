@@ -8,6 +8,7 @@ import DOMPurify from "dompurify";
 import { ExternalLink } from "lucide-preact";
 import type { NewsArticle, SourceLink } from "../types";
 import { LOCALE_LABELS, isLocale, useT } from "../lib/i18n";
+import { sharedArticleUrl } from "../lib/hashRoute";
 import { categoryLabelKey, coerceCategory } from "../lib/categories";
 import { mediaPreviewsEnabled } from "../lib/linkPreview";
 import { useLinkPreview } from "../hooks/useLinkPreview";
@@ -24,8 +25,8 @@ function formatDateTime(ms: number): string {
   return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function ArticleReader(props: { article: NewsArticle }): JSX.Element {
-  const { article } = props;
+export function ArticleReader(props: { article: NewsArticle; shareRoom?: string }): JSX.Element {
+  const { article, shareRoom } = props;
   const t = useT();
   const sourcesHeadingRef = useRef<HTMLHeadingElement>(null);
   const html = useMemo(() => renderMarkdown(article.body), [article.body]);
@@ -60,6 +61,9 @@ export function ArticleReader(props: { article: NewsArticle }): JSX.Element {
               </span>
             ))}
           </div>
+        ) : null}
+        {shareRoom ? (
+          <CopyArticleLink key={JSON.stringify([article.id, shareRoom])} articleId={article.id} room={shareRoom} />
         ) : null}
         {article.sourceLinks.length > 0 ? (
           <button
@@ -163,5 +167,43 @@ function SourceLinkCard(props: { link: SourceLink }): JSX.Element {
         <span class="source-link-card-site">{siteName}</span>
       </span>
     </a>
+  );
+}
+
+function CopyArticleLink({ articleId, room }: { articleId: string; room: string }) {
+  const t = useT();
+  const [copied, setCopied] = useState(false);
+  const [fallback, setFallback] = useState("");
+
+  async function copy() {
+    const url = sharedArticleUrl(articleId, room);
+    try {
+      await navigator.clipboard.writeText(url);
+      setFallback("");
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      setFallback(url);
+    }
+  }
+
+  return (
+    <div>
+      <button type="button" class="link-btn" onClick={() => void copy()}>
+        {t("articles.copyLink")}
+      </button>
+      <div role="status">
+        {copied ? t("articles.linkCopied") : fallback ? t("articles.copyLinkManually") : ""}
+      </div>
+      {fallback ? (
+        <input
+          type="text"
+          aria-label={t("articles.copyLinkManually")}
+          readOnly
+          value={fallback}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      ) : null}
+    </div>
   );
 }

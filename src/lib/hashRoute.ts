@@ -6,7 +6,7 @@
 // Recognized shapes:
 //   #/feed
 //   #/feed/<id>
-//   #/shared/<id>
+//   #/shared/<id>[/<roomId>]
 //   #/program
 //   #/settings
 //   #room=<roomId>
@@ -18,7 +18,7 @@ import type { MainTab } from "../types";
 export interface HashState {
   tab: MainTab | null;
   articleId: string | null; // set only for "#/feed/<id>" / "#/shared/<id>"
-  room: string | null; // set only for "#room=<roomId>" (startup one-shot)
+  room: string | null;
 }
 
 const EMPTY_STATE: HashState = { tab: null, articleId: null, room: null };
@@ -54,7 +54,7 @@ export function parseHash(hash: string): HashState {
   const parts = body.slice(1).split("/").filter((p) => p.length > 0);
   if (parts.length === 0) return EMPTY_STATE;
 
-  const [tabPart, idPart] = parts;
+  const [tabPart, idPart, roomPart] = parts;
 
   // Legacy alias: "articles" was its own tab before the 4-tab IA rework
   // folded its features (view/rate/translate/share/chat/delete own articles)
@@ -73,11 +73,17 @@ export function parseHash(hash: string): HashState {
   if (tabPart !== "feed" && tabPart !== "shared") return EMPTY_STATE;
   const articleId = decodeSafe(idPart);
   if (!articleId) return EMPTY_STATE;
-  return { tab: tabPart, articleId, room: null };
+  return { tab: tabPart, articleId, room: tabPart === "shared" && roomPart ? decodeSafe(roomPart) : null };
 }
 
 export function readHash(): HashState {
   return parseHash(location.hash);
+}
+
+export function sharedArticleUrl(articleId: string, room: string): string {
+  const url = new URL(location.href);
+  url.hash = `/shared/${encodeURIComponent(articleId)}/${encodeURIComponent(room)}`;
+  return url.href;
 }
 
 /** Updates the URL hash without pushing a history entry or firing a

@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, within } from "@testing-library/preact";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/preact";
+import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NewsArticle } from "../types";
 import { ArticleReader } from "./ArticleReader";
@@ -53,5 +54,44 @@ describe("article source navigation", () => {
 
     expect(queryByRole("button", { name: /出典を見る/ })).toBeNull();
     expect(queryByRole("heading", { name: "出典" })).toBeNull();
+  });
+});
+
+describe("copy article link", () => {
+  const expectedUrl = `${location.origin}/news/#/shared/article%2Fa/room%20one`;
+
+  function renderReader(writeText: (url: string) => Promise<void>) {
+    history.replaceState(null, "", "/news/#/feed");
+    vi.spyOn(navigator, "clipboard", "get").mockReturnValue({ writeText } as Clipboard);
+    return render(<ArticleReader article={article("article/a")} shareRoom="room one" />);
+  }
+
+  it("copies the room-specific article URL and confirms success", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const view = renderReader(writeText);
+
+    fireEvent.click(view.getByRole("button", { name: "リンクをコピー" }));
+
+    expect(writeText).toHaveBeenCalledWith(expectedUrl);
+    await waitFor(() => expect(view.getByRole("status").textContent).toBe("リンクをコピーしました"));
+    expect(location.hash).toBe("#/feed");
+  });
+
+  it("offers a selectable, accessible URL when copying fails", async () => {
+    const view = renderReader(vi.fn().mockRejectedValue(new Error("Clipboard denied")));
+
+    fireEvent.click(view.getByRole("button", { name: "リンクをコピー" }));
+
+    const input = await view.findByRole("textbox", { name: "リンクを手動でコピー" }) as HTMLInputElement;
+    expect(input.value).toBe(expectedUrl);
+    expect(input.readOnly).toBe(true);
+    input.focus();
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe(expectedUrl.length);
+    expect(view.getByRole("status").textContent).toBe("リンクを手動でコピー");
+    const { violations } = await axe.run(view.container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations).toEqual([]);
   });
 });

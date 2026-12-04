@@ -1038,7 +1038,10 @@ export function SharedView(props: {
               </div>
 
               {showingSavedCopies ? <p class="badge">{t("shared.savedOnDevice")}</p> : null}
-              <ArticleReader article={displayArticle ?? active} />
+              <ArticleReader
+                article={displayArticle ?? active}
+                shareRoom={source === "room" ? roomId : GLOBAL_ARTICLES_ROOM_ID}
+              />
               {recommendationCandidate ? <RecommendationFeedback candidate={recommendationCandidate} compact /> : null}
             </>
           ) : sourceArticles.length > 0 ? (
