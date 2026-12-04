@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
+import { cleanup, fireEvent, render } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useLastHomeVisit } from "../hooks/useLastHomeVisit";
 import { mergeFeedItems } from "../lib/feedStore";
@@ -34,7 +34,6 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -76,21 +75,9 @@ it("records when Home is hidden and uses that timestamp on return", () => {
   expect(getByText("New since your last visit")).toBeTruthy();
 });
 
-it("filters all batches of new arrivals and restores the full inbox", async () => {
+it("filters all batches of new arrivals and restores the full inbox", () => {
   localStorage.setItem("tc-news:locale", "en");
   localStorage.setItem(VISIT_KEY, "200");
-  const observe = vi.fn();
-  let intersect: () => void;
-  vi.stubGlobal("IntersectionObserver", class {
-    observe = observe;
-    disconnect = vi.fn();
-    constructor(callback: IntersectionObserverCallback) {
-      intersect = () => callback(
-        [{ isIntersecting: true } as IntersectionObserverEntry],
-        this as unknown as IntersectionObserver,
-      );
-    }
-  });
   const newerStories = Array.from({ length: 31 }, (_, index) =>
     story(`new-${index}`, `A${index}`, 300, 100 + index),
   );
@@ -100,17 +87,14 @@ it("filters all batches of new arrivals and restores the full inbox", async () =
   expect(cards()).toHaveLength(30);
   expect(queryByText("A0")).toBeNull();
 
-  await waitFor(() => expect(observe).toHaveBeenCalledTimes(1));
   fireEvent.click(filter);
   expect(getByRole("button", { name: "New since last visit", pressed: true })).toBe(filter);
-  await waitFor(() => expect(observe).toHaveBeenCalledTimes(2));
-  act(() => intersect());
+  fireEvent.click(getByRole("button", { name: "Show 1 more (1 story left)" }));
   expect(cards()).toEqual([...newerStories].reverse().map((item) => item.title));
 
   fireEvent.click(filter);
   expect(getByRole("button", { name: "All", pressed: true })).toBeTruthy();
-  await waitFor(() => expect(observe).toHaveBeenCalledTimes(3));
-  act(() => intersect());
+  fireEvent.click(getByRole("button", { name: "Show 2 more (2 stories left)" }));
   expect(cards()).toEqual([...newerStories].reverse().map((item) => item.title).concat(oldStory.title));
 });
 

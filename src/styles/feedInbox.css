@@ -124,9 +124,8 @@
   font-weight: 600;
 }
 
-/* Invisible scroll sentinel for progressively revealing more cards. */
 .feed-inbox-load-more {
-  height: 1px;
+  margin-top: var(--space-4);
 }
 
 .feed-item-card {

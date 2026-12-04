@@ -84,7 +84,8 @@ const ja = {
   // ほぼ同内容のアイテム(複数ソースが同じ話題を配信)をまとめた際のバッジ
   inboxDupAria: "似た内容のアイテムが他に{count}件あります",
   // 新着アイテムグリッドの段階的展開(最大500件を一度に描画しないため)
-  inboxLoadMore: "さらに{count}件を表示",
+  inboxLoadMore: "さらに{count}件を表示（残り{remaining}件）",
+  inboxLoadMoreOne: "さらに{count}件を表示（残り{remaining}件）",
   // Inbox empty states: no feeds yet / caught up / category filter hides everything
   inboxNoFeedsTitle: "フィードがまだ登録されていません",
   inboxNoFeedsDescription: "最初のフィードを追加すると、新着の見出しがここに届きます。",
@@ -176,7 +177,8 @@ const en: typeof ja = {
   inboxSelectMode: "Select",
   inboxSelectModeExit: "Done",
   inboxDupAria: "{count} more similar items from other sources",
-  inboxLoadMore: "Show {count} more",
+  inboxLoadMore: "Show {count} more ({remaining} stories left)",
+  inboxLoadMoreOne: "Show {count} more ({remaining} story left)",
   inboxNoFeedsTitle: "No feeds yet",
   inboxNoFeedsDescription: "Add your first feed and new headlines will arrive here.",
   inboxAddFirstFeed: "Add your first feed",

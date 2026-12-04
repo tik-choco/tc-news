@@ -102,7 +102,8 @@ export const zh: Messages = {
     inboxSelectModeExit: "完成",
     // 当来自其他来源的近似重复内容被合并时，卡片上显示的"+N"徽标
     inboxDupAria: "还有{count}条来自其他来源的相似内容",
-    inboxLoadMore: "显示更多 ({count})",
+    inboxLoadMore: "再显示{count}条（剩余{remaining}条）",
+    inboxLoadMoreOne: "再显示{count}条（剩余{remaining}条）",
     inboxNoFeedsTitle: "还没有订阅源",
     inboxNoFeedsDescription: "添加第一个订阅源后，新的标题会出现在这里。",
     inboxAddFirstFeed: "添加第一个订阅源",

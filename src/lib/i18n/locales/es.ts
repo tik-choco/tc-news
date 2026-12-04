@@ -106,7 +106,8 @@ export const es: Messages = {
     inboxSelectModeExit: "Listo",
     // Insignia "+N" en una tarjeta cuando se agrupan noticias casi idénticas de otras fuentes
     inboxDupAria: "{count} elementos similares más de otras fuentes",
-    inboxLoadMore: "Mostrar {count} más",
+    inboxLoadMore: "Mostrar {count} más (quedan {remaining})",
+    inboxLoadMoreOne: "Mostrar {count} más (queda {remaining})",
     inboxNoFeedsTitle: "Aún no hay fuentes",
     inboxNoFeedsDescription: "Añade tu primera fuente y los nuevos titulares llegarán aquí.",
     inboxAddFirstFeed: "Añadir tu primera fuente",

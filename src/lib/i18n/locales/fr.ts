@@ -105,7 +105,8 @@ export const fr: Messages = {
     inboxSelectModeExit: "Terminé",
     // Badge « +N » sur une carte quand des actualités quasi identiques d'autres sources y sont regroupées
     inboxDupAria: "{count} éléments similaires supplémentaires d'autres sources",
-    inboxLoadMore: "Afficher {count} de plus",
+    inboxLoadMore: "Afficher {count} de plus ({remaining} articles restants)",
+    inboxLoadMoreOne: "Afficher {count} de plus ({remaining} article restant)",
     inboxNoFeedsTitle: "Aucun flux pour le moment",
     inboxNoFeedsDescription: "Ajoutez votre premier flux et les nouveaux titres arriveront ici.",
     inboxAddFirstFeed: "Ajouter votre premier flux",

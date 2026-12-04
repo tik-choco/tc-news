@@ -2,7 +2,7 @@
 // メインコンテンツとして表示していたRSS新着グリッド(カテゴリフィルタ込み)
 // を、記事優先レイアウトへの移行に伴いここへ独立させた。開閉状態は
 // localStorageに永続化し、次回訪問時も同じ表示状態を保つ。
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useCallback, useMemo, useRef, useState } from "preact/hooks";
 import { memo } from "preact/compat";
 import { Fragment, type ComponentChildren, type JSX } from "preact";
 import { CheckCircle2, ChevronDown, ChevronUp, Inbox, Rss } from "lucide-preact";
@@ -30,7 +30,7 @@ const LONG_PRESS_MOVE_PX = 10;
 
 // 新着アイテムグリッドは最大MAX_FEED_ITEMS(feedStore.ts)件まで溜まりうる
 // ため、一度に全件は描画しない。カードが記事グリッドより小ぶりなぶん初期
-// 件数は多めにしつつ、スクロールで段階的に伸ばす(500件一括の
+// 件数は多めにしつつ、ボタンで段階的に伸ばす(500件一括の
 // 「すべて表示」だと逆にUXが悪い)。
 const DEFAULT_VISIBLE_COUNT = 30;
 const LOAD_MORE_STEP = 30;
@@ -279,7 +279,7 @@ export function FeedInbox(props: {
   const [selectionMode, setSelectionMode] = useState(false);
 
   // 新着グリッドの初期描画件数。最大MAX_FEED_ITEMS(500)件を一度に描画
-  // しないためのキャップで、スクロールで段階的に伸びる。カテゴリ
+  // しないためのキャップで、ボタンで段階的に伸びる。カテゴリ
   // フィルタ切り替えなど、表示対象の集合が丸ごと変わる操作では
   // resetVisibleCount()で初期値に戻す。
   const [visibleCount, setVisibleCount] = useState(DEFAULT_VISIBLE_COUNT);
@@ -334,26 +334,6 @@ export function FeedInbox(props: {
   const shownGroups = visibleGroups.slice(0, visibleCount);
   const dividerIndex = newCount >= shownGroups.length ? 0 : newCount;
   const remainingCount = visibleGroups.length - shownGroups.length;
-  const loadMoreRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const sentinel = loadMoreRef.current;
-    if (collapsed || remainingCount <= 0 || !sentinel) return;
-
-    let active = true;
-    const observer = new IntersectionObserver((entries) => {
-      if (!active || !entries.some((entry) => entry.isIntersecting)) return;
-      // One batch per observation; observe again after the new cards render.
-      active = false;
-      observer.disconnect();
-      setVisibleCount((count) => count + LOAD_MORE_STEP);
-    }, { rootMargin: "0px 0px 400px 0px" });
-    observer.observe(sentinel);
-    return () => {
-      active = false;
-      observer.disconnect();
-    };
-  }, [collapsed, filter, visibleCount, remainingCount]);
 
   // 選択UI(チェックボックス等)の表示条件: 選択モード中、またはモーダル
   // 側の「選択に追加」等で既に何か選ばれている場合。
@@ -579,7 +559,16 @@ export function FeedInbox(props: {
             })}
           </div>
           {remainingCount > 0 ? (
-            <div ref={loadMoreRef} class="feed-inbox-load-more" aria-hidden="true" />
+            <button
+              type="button"
+              class="btn btn-ghost feed-inbox-load-more"
+              onClick={() => setVisibleCount((count) => count + LOAD_MORE_STEP)}
+            >
+              {t(remainingCount === 1 ? "feed.inboxLoadMoreOne" : "feed.inboxLoadMore", {
+                count: Math.min(LOAD_MORE_STEP, remainingCount),
+                remaining: remainingCount,
+              })}
+            </button>
           ) : null}
         </div>
       )}

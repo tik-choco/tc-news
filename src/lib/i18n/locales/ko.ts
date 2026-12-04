@@ -103,7 +103,8 @@ export const ko: Messages = {
     inboxSelectModeExit: "완료",
     // 다른 소스에서 온 거의 동일한 항목들을 하나로 묶었을 때 카드에 표시되는 "+N" 배지
     inboxDupAria: "다른 출처의 비슷한 항목이 {count}건 더 있습니다",
-    inboxLoadMore: "{count}개 더 보기",
+    inboxLoadMore: "{count}개 더 보기 (남은 항목 {remaining}개)",
+    inboxLoadMoreOne: "{count}개 더 보기 (남은 항목 {remaining}개)",
     inboxNoFeedsTitle: "아직 등록된 피드가 없습니다",
     inboxNoFeedsDescription: "첫 피드를 추가하면 새 헤드라인이 여기에 도착합니다.",
     inboxAddFirstFeed: "첫 피드 추가",
