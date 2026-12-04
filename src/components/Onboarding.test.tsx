@@ -46,6 +46,17 @@ describe("Onboarding", () => {
     expect(view.getAllByRole("button", { name: /\S/ })).toEqual(view.getAllByRole("button"));
   });
 
+  it("puts the offline sample first and gives it the primary style", () => {
+    const view = renderOnboarding();
+    const sample = view.getByRole("button", { name: "サンプル記事を読む（オフライン）" });
+    const shared = view.getByRole("button", { name: "共有ニュースを読む（オンライン）" });
+    const buttons = view.getAllByRole("button");
+
+    expect(buttons.indexOf(sample)).toBeLessThan(buttons.indexOf(shared));
+    expect(sample.classList.contains("ob-btn-accent")).toBe(true);
+    expect(shared.classList.contains("ob-btn-accent")).toBe(false);
+  });
+
   it.each([false, true])("starts reading without saving settings (existing connection: %s)", (configured) => {
     if (configured) seedConnection();
     const write = vi.spyOn(localStorage, "setItem");

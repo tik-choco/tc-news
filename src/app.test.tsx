@@ -77,6 +77,48 @@ describe.each([
     expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))
       .toEqual([]);
   });
+
+  it.each(Object.entries({ ja, en, zh }))("leads with the offline sample when the room fails in %s", (locale, messages) => {
+    stubRoom({ joinFailed: true });
+    happyDOM.setViewport({ width, height });
+    const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem("tc-news:locale", locale);
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+    const welcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
+
+    // Both labels are present, distinct and name their connectivity.
+    const sampleLabel = messages.onboarding.welcomeReadSample;
+    const sharedLabel = messages.onboarding.welcomeReadShared;
+    expect(sampleLabel.trim()).not.toBe("");
+    expect(sharedLabel.trim()).not.toBe("");
+    expect(sampleLabel).not.toBe(sharedLabel);
+    const sample = welcome.getByRole("button", { name: sampleLabel });
+    const shared = welcome.getByRole("button", { name: sharedLabel });
+
+    // Keyboard order follows DOM order when no positive tabindex is set.
+    const focusable = welcome.getAllByRole("button");
+    expect(focusable.every((button) => button.tabIndex === 0)).toBe(true);
+    expect(focusable.indexOf(sample)).toBeGreaterThanOrEqual(0);
+    expect(focusable.indexOf(sample)).toBeLessThan(focusable.indexOf(shared));
+    expect(focusable.filter((button) => button.classList.contains("ob-btn-accent"))).toEqual([sample]);
+
+    sample.focus();
+    fireEvent.click(sample);
+    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    fireEvent.click(reader.getByRole("button", { name: messages.onboarding.close }));
+    const reopened = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
+    expect(document.activeElement).toBe(reopened.getByRole("button", { name: sampleLabel }));
+    expect(fetch).not.toHaveBeenCalled();
+
+    fireEvent.click(reopened.getByRole("button", { name: sharedLabel }));
+    expect(view.queryByRole("dialog", { name: messages.onboarding.dialogAria })).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: messages.shared.tabLabel }));
+    expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
+    expect(view.getByRole("button", { name: messages.feed.starterRetry })).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
 
 const feedItem = {

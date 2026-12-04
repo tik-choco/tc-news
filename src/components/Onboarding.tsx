@@ -357,12 +357,19 @@ export function Onboarding(props: {
             )}
             {step === "welcome" && (
               <>
-                <button class="ob-btn ob-btn-accent" type="button" onClick={props.onStartReading}>
+                {/* The bundled sample works offline, so it leads; the shared room needs a connection. */}
+                <button
+                  ref={sampleButton}
+                  class="ob-btn ob-btn-accent"
+                  type="button"
+                  onClick={() => setShowSample(true)}
+                >
                   <Newspaper size={16} />
-                  {t("onboarding.welcomeReadShared")}
-                </button>
-                <button ref={sampleButton} class="ob-btn" type="button" onClick={() => setShowSample(true)}>
                   {t("onboarding.welcomeReadSample")}
+                </button>
+                <button class="ob-btn" type="button" onClick={props.onStartReading}>
+                  <Globe size={16} />
+                  {t("onboarding.welcomeReadShared")}
                 </button>
                 <button class="ob-btn" type="button" onClick={() => setStep("llm")}>
                   {t("onboarding.setupCreation")}
