@@ -69,6 +69,7 @@ export const ko: Messages = {
     manageFeeds: "피드 등록·관리",
     starterIntro: "TC News에서 즐겨 찾는 뉴스 출처의 최신 기사를 한곳에서 읽을 수 있습니다.",
     starterAdd: "추천 피드 추가",
+    starterAddSource: "{source} 추가",
     starterOwn: "내 피드 추가",
     starterLoading: "최신 뉴스를 가져오는 중…",
     starterFailed: "추천 피드에서 뉴스를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.",

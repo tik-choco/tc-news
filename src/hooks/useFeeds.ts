@@ -8,16 +8,18 @@ import { loadFeedItems, loadFeeds, mergeFeedItems, saveFeedItems, saveFeeds } fr
 import { addFeedSubscription, removeFeedSubscription, updateFeedSubscriptions } from "../lib/feedSubscriptions";
 import { subscribeKvHydrated } from "../lib/kvStore";
 
-const STARTER_FEEDS = [
-  { label: "NHKニュース", url: "https://www.nhk.or.jp/rss/news/cat0.xml" },
-  { label: "BBC News", url: "https://feeds.bbci.co.uk/news/rss.xml" },
-  { label: "The Guardian", url: "https://www.theguardian.com/world/rss" },
+export const STARTER_FEEDS = [
+  { labels: { ja: "NHKニュース", en: "NHK News", zh: "NHK 新闻" }, url: "https://www.nhk.or.jp/rss/news/cat0.xml" },
+  { labels: { ja: "BBCニュース", en: "BBC News", zh: "BBC 新闻" }, url: "https://feeds.bbci.co.uk/news/rss.xml" },
+  { labels: { ja: "ガーディアン", en: "The Guardian", zh: "卫报" }, url: "https://www.theguardian.com/world/rss" },
 ];
+
+type StarterFeed = Pick<FeedSource, "url" | "label">;
 
 export function useFeeds(settings: AppSettings): {
   feeds: FeedSource[];
   addFeed(url: string, label?: string): void;
-  addStarterFeeds(): boolean;
+  addStarterFeeds(sources: StarterFeed[]): boolean;
   removeFeed(id: string): void;
   toggleFeed(id: string): void;
   updateFeed(id: string, patch: { url?: string; label?: string }): void;
@@ -146,17 +148,17 @@ export function useFeeds(settings: AppSettings): {
     addFeedSubscription(url, label, corsProxyRef.current);
   }, []);
 
-  const addStarterFeeds = useCallback(() => {
+  const addStarterFeeds = useCallback((sources: StarterFeed[]) => {
     if (feedsRef.current.length > 0 || loadFeeds().length > 0 || refreshingRef.current) return false;
     const addedAt = Date.now();
-    const next = STARTER_FEEDS.map((source) => ({
+    const next = sources.map((source) => ({
       ...source,
       id: crypto.randomUUID(),
       enabled: true,
       addedAt,
     }));
+    if (!saveFeeds(next)) return false;
     feedsRef.current = next;
-    saveFeeds(next);
     setFeeds(next);
     void refreshAll();
     return true;

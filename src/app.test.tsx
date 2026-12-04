@@ -134,6 +134,22 @@ describe.each([
   const originalViewport = { width: window.innerWidth, height: window.innerHeight };
   afterEach(() => happyDOM.setViewport(originalViewport));
 
+  it("passes axe checks on Home with starter feeds", async () => {
+    stubRoom({ connected: true, sharedArticles: [sharedArticle] });
+    happyDOM.setViewport({ width, height });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    localStorage.setItem("tc-news:locale", "en");
+    localStorage.setItem("tc-news:onboarding-done", "1");
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+    await view.findByRole("button", { name: "Add BBC News" });
+    const { violations } = await axe.run(view.container, {
+      rules: { "color-contrast": { enabled: false } },
+    });
+    expect(violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })))
+      .toEqual([]);
+  });
+
   it.each<[string, () => void, (view: ReturnType<typeof render>) => unknown]>([
     ["feed", () => {
       localStorage.setItem("tc-news:feeds", JSON.stringify([

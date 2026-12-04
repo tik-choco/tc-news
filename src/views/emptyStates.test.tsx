@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/pr
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeedInbox } from "../components/FeedInbox";
 import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
-import { saveFeeds } from "../lib/feedStore";
+import { loadFeeds, saveFeeds } from "../lib/feedStore";
+import { resetKvStoreForTests } from "../lib/kvStore";
 import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
 import { LocaleProvider } from "../lib/i18n";
 import { en, ja } from "../lib/i18n/messages";
@@ -90,6 +91,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetKvStoreForTests();
   vi.unstubAllGlobals();
 });
 
@@ -98,6 +100,12 @@ const sampleLabels = new Map([
   ["en", "Read a sample article"],
   ["zh", "阅读示例文章"],
 ]);
+
+const starterLabels = {
+  ja: ["NHKニュースを追加", "BBCニュースを追加", "ガーディアンを追加"],
+  en: ["Add NHK News", "Add BBC News", "Add The Guardian"],
+  zh: ["添加NHK 新闻", "添加BBC 新闻", "添加卫报"],
+};
 
 describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messages) => {
   beforeEach(() => localStorage.setItem("tc-news:locale", locale));
@@ -162,6 +170,34 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     fireEvent.click(inbox.getByRole("button", { name: copy.inboxAddFirstFeed }));
     const field = view.getByPlaceholderText(copy.urlPlaceholder);
     await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it.each([false, true])("adds one starter feed from Home (received articles: %s)", async (hasReceived) => {
+    const url = "https://feeds.bbci.co.uk/news/rss.xml";
+    const fetch = vi.fn(async (requestedUrl: string) => {
+      if (requestedUrl !== url) throw new Error("Unexpected URL");
+      return new Response(
+        "<rss><channel><item><title>Starter headline</title>" +
+        "<link>https://example.test/story</link></item></channel></rss>",
+      );
+    });
+    vi.stubGlobal("fetch", fetch);
+    const view = render(<LocaleProvider><FeedView {...feedProps} globalArticles={hasReceived ? [receivedArticle] : []} /></LocaleProvider>);
+    const actions = within(view.container.querySelector(hasReceived ? ".feed-inbox .empty-state-action" : ".feed-starter-actions")!);
+    const labels = starterLabels[locale as keyof typeof starterLabels];
+    const buttons = labels.map((label) => actions.getByRole("button", { name: label }));
+    const bbc = buttons[1] as HTMLButtonElement;
+    await waitFor(() => expect(bbc.disabled).toBe(false));
+    expect(loadFeeds()).toHaveLength(0);
+
+    fireEvent.click(bbc);
+
+    expect(loadFeeds()).toEqual([expect.objectContaining({ url, enabled: true })]);
+    for (const label of labels) expect(view.queryByRole("button", { name: label })).toBeNull();
+    expect(view.queryByText(messages.feed.inboxNoFeedsTitle)).toBeNull();
+    expect(view.queryByText(messages.feed.starterIntro)).toBeNull();
+    expect(await view.findByText("Starter headline")).toBeTruthy();
+    expect(fetch).toHaveBeenCalledWith(url, expect.anything());
   });
 
   it("tells a reader with feeds that they are caught up and offers a refresh", () => {

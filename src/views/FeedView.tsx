@@ -20,7 +20,7 @@ import type { JSX } from "preact";
 import { Radio } from "lucide-preact";
 import type { AppSettings, FeedItem, NewsArticle, RadioProgram } from "../types";
 import { useLastHomeVisit } from "../hooks/useLastHomeVisit";
-import { useFeeds } from "../hooks/useFeeds";
+import { STARTER_FEEDS, useFeeds } from "../hooks/useFeeds";
 import { generateArticle } from "../lib/generate";
 import { runOrchestratedGeneration } from "../lib/orchestrate";
 import { isMuted, loadMutedDids } from "../lib/muteStore";
@@ -476,6 +476,20 @@ export function FeedView(props: {
   const showStarterSetup = feeds.length === 0 && items.length === 0 && noArticles;
   const showStarterProgress = startedStarterCollection && feeds.length > 0 && items.length === 0;
   const showStarterHeadlines = startedStarterCollection && items.length > 0 && noArticles;
+  const starterFeeds = STARTER_FEEDS.map(({ url, labels }) => ({
+    url,
+    label: locale === "ja" || locale === "zh" ? labels[locale] : labels.en,
+  }));
+  function startFeeds(sources: typeof starterFeeds) {
+    if (addStarterFeeds(sources)) setStartedStarterCollection(true);
+  }
+
+  const starterFeedActions = starterFeeds.map((source) => (
+    <button key={source.url} type="button" class="btn btn-ghost" disabled={refreshing}
+      onClick={() => startFeeds([source])}>
+      {t("feed.starterAddSource", { source: source.label })}
+    </button>
+  ));
   const sampleAction = (
     <button ref={sampleButton} type="button" class="btn btn-ghost" onClick={() => setShowSample(true)}>
       {t("onboarding.readSample")}
@@ -539,15 +553,14 @@ export function FeedView(props: {
           <div class="feed-starter">
             <p>{t("feed.starterIntro")}</p>
             <div class="feed-starter-actions">
-              <button type="button" class="btn btn-primary" disabled={refreshing} onClick={() => {
-                if (addStarterFeeds()) setStartedStarterCollection(true);
-              }}>
+              <button type="button" class="btn btn-primary" disabled={refreshing} onClick={() => startFeeds(starterFeeds)}>
                 {t("feed.starterAdd")}
               </button>
               <a href="#feed-settings" onClick={(event) => {
                 event.preventDefault();
                 openFeedManager();
               }}>{t("feed.starterOwn")}</a>
+              {starterFeedActions}
               {sampleAction}
             </div>
           </div>
@@ -620,7 +633,7 @@ export function FeedView(props: {
             recommendationState={recommendationState}
             trackImpressions={!openItem && !openArticleRecord}
             onManageFeeds={openFeedManager}
-            noFeedsAction={sampleAction}
+            noFeedsAction={<>{starterFeedActions}{sampleAction}</>}
             onRefresh={handleRefreshAll}
           />
         ) : null}

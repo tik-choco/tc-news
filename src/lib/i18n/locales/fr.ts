@@ -71,6 +71,7 @@ export const fr: Messages = {
     manageFeeds: "Ajouter et gérer les flux",
     starterIntro: "TC News rassemble les dernières actualités de vos sources préférées.",
     starterAdd: "Ajouter des flux pour commencer",
+    starterAddSource: "Ajouter {source}",
     starterOwn: "Ajouter votre propre flux",
     starterLoading: "Récupération des dernières actualités…",
     starterFailed: "Impossible de charger les actualités des flux proposés. Réessayez dans un instant.",

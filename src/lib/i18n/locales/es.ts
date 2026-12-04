@@ -72,6 +72,7 @@ export const es: Messages = {
     manageFeeds: "Añadir y gestionar fuentes",
     starterIntro: "TC News reúne las últimas noticias de tus fuentes favoritas.",
     starterAdd: "Añadir fuentes para empezar",
+    starterAddSource: "Añadir {source}",
     starterOwn: "Añadir tu propia fuente",
     starterLoading: "Buscando las últimas noticias…",
     starterFailed: "No se pudieron cargar noticias de las fuentes sugeridas. Vuelve a intentarlo en un momento.",
