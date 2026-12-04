@@ -12,7 +12,7 @@ import { LocaleProvider } from "./lib/i18n";
 import { en, ja } from "./lib/i18n/messages";
 import { zh } from "./lib/i18n/locales/zh";
 import { resetKvStoreForTests } from "./lib/kvStore";
-import { SAMPLE_ARTICLE } from "./lib/sampleArticle";
+import { getSampleArticle } from "./lib/sampleArticle";
 
 vi.mock("./hooks/useNewsRoom", () => ({ useNewsRoom: vi.fn() }));
 vi.mock("./hooks/useAgentTools", () => ({
@@ -87,7 +87,7 @@ it.each(cases)("the documented fallback (%s) opens the bundled article when shar
 
   const welcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
   fireEvent.click(welcome.getByRole("button", { name: sampleLabel }));
-  const welcomeReader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+  const welcomeReader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
   fireEvent.click(welcomeReader.getByRole("button", { name: messages.onboarding.close }));
 
   fireEvent.click(view.getByRole("button", { name: sharedLabel }));
@@ -97,8 +97,8 @@ it.each(cases)("the documented fallback (%s) opens the bundled article when shar
   expect(retryJoin).toHaveBeenCalledOnce();
 
   fireEvent.click(view.getByRole("link", { name: fallbackLabel }));
-  const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-  expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+  const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
+  expect(reader.getByRole("heading", { level: 2 })).toBeTruthy();
   // No feed fetches and no article generation were needed.
   expect(fetch).not.toHaveBeenCalled();
   expect(localStorage.getItem("tc-news:feeds")).toBeNull();

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
 import { LocaleProvider } from "../lib/i18n";
 import { emptyLlmConfig, LLM_CONFIG_KEY } from "../lib/llmConfig";
+import { getSampleArticle } from "../lib/sampleArticle";
 import { Onboarding } from "./Onboarding";
 
 // Keep the wizard test independent of model discovery and the settings screen.
@@ -82,11 +83,11 @@ describe("Onboarding", () => {
     sample.focus();
     fireEvent.click(sample);
 
-    const dialog = view.getByRole("dialog", { name: "サンプル記事 / Sample article / 示例文章" });
+    const dialog = view.getByRole("dialog", { name: "サンプル記事" });
     const reader = within(within(dialog).getByRole("article"));
     expect(reader.getByText(/雨が降り出すと/)).toBeTruthy();
-    expect(reader.getByText(/When it started to rain/)).toBeTruthy();
-    expect(reader.getByText(/下起雨时/)).toBeTruthy();
+    expect(reader.queryByText(/When it started to rain/)).toBeNull();
+    expect(reader.queryByText(/下起雨时/)).toBeNull();
     expect(view.getAllByRole("dialog")).toHaveLength(1);
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "閉じる" }));
 
@@ -115,7 +116,7 @@ describe("Onboarding", () => {
     const view = renderOnboarding(LocaleProvider);
 
     fireEvent.click(view.getByRole("button", { name: sampleName }));
-    const dialog = view.getByRole("dialog", { name: "サンプル記事 / Sample article / 示例文章" });
+    const dialog = view.getByRole("dialog", { name: getSampleArticle(locale).title });
     fireEvent.click(within(dialog).getByRole("button", { name: actionName }));
 
     expect(view.onExploreFeeds).toHaveBeenCalledOnce();

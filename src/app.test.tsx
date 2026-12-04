@@ -13,7 +13,7 @@ import { en, ja } from "./lib/i18n/messages";
 import { zh } from "./lib/i18n/locales/zh";
 import { resetKvStoreForTests } from "./lib/kvStore";
 import { isOnboardingDone } from "./lib/onboarding";
-import { SAMPLE_ARTICLE } from "./lib/sampleArticle";
+import { getSampleArticle } from "./lib/sampleArticle";
 import type { NewsArticle } from "./types";
 
 vi.mock("./hooks/useNewsRoom", () => ({ useNewsRoom: vi.fn() }));
@@ -97,8 +97,8 @@ describe.each([
     expect(view.queryByRole("button", { name: messages.feed.starterRetry })).toBeNull();
 
     fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
-    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
+    expect(reader.getByRole("heading", { level: 2 })).toBeTruthy();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -136,8 +136,8 @@ describe.each([
 
     sample.focus();
     fireEvent.click(sample);
-    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
+    expect(reader.getByRole("heading", { level: 2 })).toBeTruthy();
     fireEvent.click(reader.getByRole("button", { name: messages.onboarding.close }));
     const reopened = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
     expect(document.activeElement).toBe(reopened.getByRole("button", { name: sampleLabel }));
@@ -253,10 +253,10 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and the existing
   expect(home.queryAllByRole("button")).toHaveLength(0);
   expect(view.queryByRole("link", { name: messages.feed.starterOwn })).toBeNull();
   fireEvent.click(welcome.getByRole("button", { name: messages.onboarding.welcomeReadSample }));
-  const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-  expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+  const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
+  expect(reader.getByRole("heading", { level: 2 })).toBeTruthy();
   fireEvent.click(reader.getByRole("button", { name: messages.onboarding.close }));
-  expect(view.queryByRole("dialog", { name: SAMPLE_ARTICLE.title })).toBeNull();
+  expect(view.queryByRole("dialog", { name: getSampleArticle(locale).title })).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 
   const reopenedWelcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
@@ -284,7 +284,7 @@ it.each([
 
   const welcome = within(view.getByRole("dialog", { name: messages.onboarding.dialogAria }));
   fireEvent.click(welcome.getByRole("button", { name: messages.onboarding.welcomeReadSample }));
-  const reader = view.getByRole("dialog", { name: SAMPLE_ARTICLE.title });
+  const reader = view.getByRole("dialog", { name: getSampleArticle(locale).title });
   fireEvent.click(within(reader).getByRole("button", { name: label }));
 
   expect(view.queryByRole("dialog")).toBeNull();
@@ -316,7 +316,7 @@ describe.each(["welcome", "empty Home"] as const)("reading shared news from the 
     const sampleLabel = failed ? messages.onboarding.readSample : messages.onboarding.welcomeReadSample;
 
     fireEvent.click(view.getByRole("button", { name: sampleLabel }));
-    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+    const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
     fireEvent.click(reader.getByRole("button", { name: label }));
 
     expect(view.queryByRole("dialog")).toBeNull();
@@ -327,7 +327,7 @@ describe.each(["welcome", "empty Home"] as const)("reading shared news from the 
       expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
       expect(view.getByRole("button", { name: messages.feed.starterRetry })).toBeTruthy();
       fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
-      const recoveryReader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+      const recoveryReader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
       fireEvent.click(recoveryReader.getByRole("button", { name: label }));
       expect(view.queryByRole("dialog")).toBeNull();
       expect(view.getByRole("button", { name: messages.feed.starterRetry })).toBeTruthy();
@@ -362,8 +362,8 @@ describe("empty Home at 390px", () => {
     expect(document.activeElement).toBe(action);
     // Happy DOM does not synthesize the click from native keyboard activation.
     fireEvent.click(action, { detail: 0 });
-    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
+    expect(reader.getByRole("heading", { level: 2 })).toBeTruthy();
 
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     expect(view.queryByRole("dialog")).toBeNull();
@@ -427,8 +427,8 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Eve
     expect(status.textContent).toBe(messages.shared.disconnected);
     expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
     fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
-    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    const reader = within(view.getByRole("dialog", { name: getSampleArticle(locale).title }));
+    expect(reader.getByRole("heading", { level: 2 })).toBeTruthy();
     fireEvent.click(reader.getByRole("button", { name: messages.onboarding.close }));
 
     startRetry();

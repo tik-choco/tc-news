@@ -1,7 +1,7 @@
 import { Globe } from "lucide-preact";
 import type { ComponentChildren } from "preact";
-import { useT } from "../lib/i18n";
-import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
+import { useLocale, useT } from "../lib/i18n";
+import { getSampleArticle } from "../lib/sampleArticle";
 import { ArticleReaderDialog } from "./ArticleReaderDialog";
 
 export function SampleArticleReader({ onClose, onReadShared, children }: {
@@ -10,9 +10,10 @@ export function SampleArticleReader({ onClose, onReadShared, children }: {
   children?: ComponentChildren;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   return (
     <ArticleReaderDialog
-      article={SAMPLE_ARTICLE}
+      article={getSampleArticle(locale)}
       focusClose
       onClose={onClose}
       footer={

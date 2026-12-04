@@ -16,7 +16,8 @@ import "../styles/components.css";
 
 function renderMarkdown(source: string): string {
   const raw = marked.parse(source, { async: false, breaks: true }) as string;
-  return DOMPurify.sanitize(raw);
+  // Leading whitespace keeps the first Markdown element intact in happy-dom.
+  return DOMPurify.sanitize(`\n${raw}`).trimStart();
 }
 
 function formatDateTime(ms: number): string {

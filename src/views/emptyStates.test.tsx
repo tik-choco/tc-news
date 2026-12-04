@@ -4,7 +4,7 @@ import { FeedInbox } from "../components/FeedInbox";
 import { DEFAULT_APP_SETTINGS } from "../lib/appSettings";
 import { loadFeeds, saveFeeds } from "../lib/feedStore";
 import { resetKvStoreForTests } from "../lib/kvStore";
-import { SAMPLE_ARTICLE } from "../lib/sampleArticle";
+import { getSampleArticle } from "../lib/sampleArticle";
 import { LocaleProvider } from "../lib/i18n";
 import { en, ja } from "../lib/i18n/messages";
 import { zh } from "../lib/i18n/locales/zh";
@@ -141,8 +141,8 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const sample = view.getByRole("button", { name: sampleLabels.get(locale)! });
     fireEvent.click(sample);
 
-    const dialog = view.getByRole("dialog", { name: SAMPLE_ARTICLE.title });
-    expect(within(dialog).getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    const dialog = view.getByRole("dialog", { name: getSampleArticle(locale).title });
+    expect(within(dialog).getByRole("heading", { level: 2 })).toBeTruthy();
     const close = within(dialog).getByRole("button", { name: messages.common.close });
     await waitFor(() => expect(document.activeElement).toBe(close));
     fireEvent.click(close);
