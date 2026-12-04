@@ -975,7 +975,10 @@ export function useNewsRoom(roomId: string, userName: string, enabled = true) {
     connected,
     joinFailed,
     retryJoin: () => {
-      if (enabled && joinFailed) setJoinAttempt(joinAttempt + 1);
+      if (enabled && joinFailed) {
+        setJoinFailed(false);
+        setJoinAttempt(joinAttempt + 1);
+      }
     },
     peers,
   };

@@ -582,7 +582,9 @@ export function SharedView(props: {
           aria-hidden="true"
         />
         <span class="shared-status-text">
-          {joining ? t("mcp.connecting") : sourceConnected ? t("shared.connected") : t("shared.disconnected")} ・{" "}
+          <span role="status">
+            {joining ? t("mcp.connecting") : sourceConnected ? t("shared.connected") : t("shared.disconnected")}
+          </span> ・{" "}
           {source === "room" ? t("shared.room", { roomId }) : t("shared.globalRoom")}
         </span>
         <span class="shared-status-peers">

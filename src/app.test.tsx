@@ -90,7 +90,7 @@ describe.each([
 
     fireEvent.click(view.getByRole("button", { name: messages.onboarding.welcomeReadShared }));
     fireEvent.click(view.getByRole("button", { name: messages.shared.tabLabel }));
-    expect(view.getByText(messages.mcp.connecting)).toBeTruthy();
+    expect(view.getByRole("status").textContent).toBe(messages.mcp.connecting);
     expect(view.queryByText(messages.shared.joinFailed)).toBeNull();
     expect(view.queryByRole("button", { name: messages.feed.starterRetry })).toBeNull();
 
@@ -345,7 +345,12 @@ it("keeps the existing actions in an ordinary article reader", async () => {
 });
 
 it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Everyone (%s)", (locale, messages) => {
-  const retryJoin = stubRoom({ joinFailed: true });
+  const { happyDOM } = window as unknown as HappyWindow;
+  const originalViewport = { width: window.innerWidth, height: window.innerHeight };
+  happyDOM.setViewport({ width: 390, height: 844 });
+  const room = { joinFailed: true, connected: false, sharedArticles: [] as NewsArticle[] };
+  const retryJoin = vi.fn(() => { room.joinFailed = false; });
+  stubRoom({ ...room, retryJoin });
   const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
   vi.stubGlobal("fetch", fetch);
   localStorage.setItem("tc-news:locale", locale);
@@ -353,14 +358,47 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Eve
 
   fireEvent.click(view.getByRole("button", { name: messages.onboarding.welcomeReadShared }));
   fireEvent.click(view.getByRole("button", { name: messages.shared.tabLabel }));
-  expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
-  fireEvent.click(view.getByRole("button", { name: messages.feed.starterRetry }));
-  expect(retryJoin).toHaveBeenCalledOnce();
+  const status = view.getByRole("status");
+  const retryButton = () => view.getByRole("button", { name: messages.feed.starterRetry });
+  const updateRoom = () => {
+    stubRoom({ ...room, retryJoin });
+    view.rerender(<LocaleProvider><App /></LocaleProvider>);
+  };
+  const startRetry = () => {
+    fireEvent.click(retryButton());
+    updateRoom();
+    expect(view.getByRole("status")).toBe(status);
+    expect(status.textContent).toBe(messages.mcp.connecting);
+    expect(view.queryByRole("button", { name: messages.feed.starterRetry })).toBeNull();
+  };
 
-  fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
-  const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
-  expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
-  expect(fetch).not.toHaveBeenCalled();
+  try {
+    expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
+    startRetry();
+    expect(retryJoin).toHaveBeenCalledOnce();
+
+    room.joinFailed = true;
+    updateRoom();
+    expect(status.textContent).toBe(messages.shared.disconnected);
+    expect(view.getByText(messages.shared.joinFailed)).toBeTruthy();
+    fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
+    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    fireEvent.click(reader.getByRole("button", { name: messages.onboarding.close }));
+
+    startRetry();
+    expect(retryJoin).toHaveBeenCalledTimes(2);
+    room.connected = true;
+    room.sharedArticles = [sharedArticle];
+    updateRoom();
+    expect(status.textContent).toBe(messages.shared.connected);
+    expect(view.queryByText(messages.shared.joinFailed)).toBeNull();
+    expect(view.queryByRole("button", { name: messages.feed.starterRetry })).toBeNull();
+    expect(view.getByText(sharedArticle.title)).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  } finally {
+    happyDOM.setViewport(originalViewport);
+  }
 });
 
 it.each([
