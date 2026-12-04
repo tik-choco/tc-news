@@ -78,6 +78,26 @@ describe.each([
       .toEqual([]);
   });
 
+  it.each(Object.entries({ ja, en, zh }))("opens the offline sample while Everyone connects in %s", (locale, messages) => {
+    stubRoom({});
+    happyDOM.setViewport({ width, height });
+    const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem("tc-news:locale", locale);
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+    fireEvent.click(view.getByRole("button", { name: messages.onboarding.welcomeReadShared }));
+    fireEvent.click(view.getByRole("button", { name: messages.shared.tabLabel }));
+    expect(view.getByText(messages.mcp.connecting)).toBeTruthy();
+    expect(view.queryByText(messages.shared.joinFailed)).toBeNull();
+    expect(view.queryByRole("button", { name: messages.feed.starterRetry })).toBeNull();
+
+    fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
+    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it.each(Object.entries({ ja, en, zh }))("leads with the offline sample when the room fails in %s", (locale, messages) => {
     stubRoom({ joinFailed: true });
     happyDOM.setViewport({ width, height });
@@ -252,7 +272,7 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Eve
 });
 
 it.each<[Partial<ReturnType<typeof useNewsRoom>>, string]>([
-  [{}, en.mcp.connecting],
+  [{ sharedArticles: [sharedArticle] }, sharedArticle.title],
   [{ connected: true }, en.shared.emptyTitle],
   [{ connected: true, sharedArticles: [sharedArticle] }, sharedArticle.title],
 ])("shows the appropriate Everyone content for %j", (state, label) => {
@@ -260,7 +280,7 @@ it.each<[Partial<ReturnType<typeof useNewsRoom>>, string]>([
   localStorage.setItem("tc-news:locale", "en");
   history.replaceState(null, "", "/#/shared");
   const view = render(<LocaleProvider><App /></LocaleProvider>);
-  expect(view.getByText(label, { exact: label !== en.mcp.connecting })).toBeTruthy();
+  expect(view.getByText(label)).toBeTruthy();
   expect(view.queryByText(en.shared.joinFailed)).toBeNull();
   expect(view.queryByRole("button", { name: en.feed.starterRetry })).toBeNull();
   expect(view.queryByRole("link", { name: en.onboarding.readSample })).toBeNull();

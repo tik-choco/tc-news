@@ -835,14 +835,16 @@ export function SharedView(props: {
               ))}
             </div>
           ) : null}
-          {joinFailed ? (
+          {joinFailed || (joining && sourceArticles.length === 0) ? (
             <EmptyState
               icon={Globe}
-              title={t("shared.joinFailed")}
+              title={t(joinFailed ? "shared.joinFailed" : "mcp.connecting")}
               action={<>
-                <button type="button" class="btn" onClick={retryJoin}>
-                  {t("feed.starterRetry")}
-                </button>{" "}
+                {joinFailed ? (
+                  <button type="button" class="btn" onClick={retryJoin}>
+                    {t("feed.starterRetry")}
+                  </button>
+                ) : null}{" "}
                 <a
                   ref={sampleLink}
                   class="link-btn"
