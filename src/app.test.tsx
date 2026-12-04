@@ -100,7 +100,7 @@ describe.each([
   });
 
   it.each(Object.entries({ ja, en, zh }))("leads with the offline sample when the room fails in %s", (locale, messages) => {
-    stubRoom({ joinFailed: true });
+    stubRoom({});
     happyDOM.setViewport({ width, height });
     const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
     vi.stubGlobal("fetch", fetch);
@@ -116,6 +116,13 @@ describe.each([
     expect(sampleLabel).not.toBe(sharedLabel);
     const sample = welcome.getByRole("button", { name: sampleLabel });
     const shared = welcome.getByRole("button", { name: sharedLabel });
+
+    const status = welcome.getByRole("status");
+    expect(status.textContent).toBe("");
+    stubRoom({ joinFailed: true });
+    view.rerender(<LocaleProvider><App /></LocaleProvider>);
+    expect(status.textContent).toBe(messages.shared.joinFailed);
+    expect(shared.getAttribute("aria-describedby")).toBe(status.id);
 
     // Keyboard order follows DOM order when no positive tabindex is set.
     const focusable = welcome.getAllByRole("button");
@@ -133,6 +140,13 @@ describe.each([
     expect(document.activeElement).toBe(reopened.getByRole("button", { name: sampleLabel }));
     expect(fetch).not.toHaveBeenCalled();
 
+    stubRoom({ connected: true });
+    view.rerender(<LocaleProvider><App /></LocaleProvider>);
+    expect(reopened.getByRole("status").textContent).toBe("");
+    expect(reopened.getByRole("button", { name: sharedLabel }).hasAttribute("aria-describedby")).toBe(false);
+
+    stubRoom({ joinFailed: true });
+    view.rerender(<LocaleProvider><App /></LocaleProvider>);
     fireEvent.click(reopened.getByRole("button", { name: sharedLabel }));
     expect(view.queryByRole("dialog", { name: messages.onboarding.dialogAria })).toBeNull();
     fireEvent.click(view.getByRole("button", { name: messages.shared.tabLabel }));

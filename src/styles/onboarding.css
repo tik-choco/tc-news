@@ -343,6 +343,16 @@
   flex-wrap: wrap;
 }
 
-.ob-welcome-actions .ob-btn {
+.ob-welcome-actions > .ob-btn,
+.ob-welcome-shared {
   flex: 1 1 180px;
+}
+
+.ob-welcome-shared .ob-btn {
+  width: 100%;
+}
+
+.ob-welcome-status:not(:empty) {
+  margin-top: var(--space-2);
+  text-align: center;
 }

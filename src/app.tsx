@@ -719,6 +719,7 @@ export function App() {
       {showOnboarding && (
         <Onboarding
           settings={settings}
+          sharedJoinFailed={joinFailed && !connected}
           onSettingsChange={handleSettingsChange}
           onStartReading={startReading}
           onExploreFeeds={exploreFeeds}

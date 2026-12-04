@@ -3,7 +3,7 @@
 // skippable, and leaving counts as "done" — the caller owns the flag via
 // `onStartReading` and `onClose` (see lib/onboarding.ts), and the
 // settings screen can re-open this component any time afterwards.
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   ArrowLeft,
   ArrowRight,
@@ -56,12 +56,14 @@ function inputValue(event: Event): string {
 
 export function Onboarding(props: {
   settings: AppSettings;
+  sharedJoinFailed?: boolean;
   onSettingsChange: (next: AppSettings) => void;
   onStartReading: () => void;
   onExploreFeeds: () => void;
   onClose: () => void;
 }) {
   const t = useT();
+  const sharedStatusId = useId();
   const [step, setStep] = useState<OnboardingStep>("welcome");
 
   const [showSample, setShowSample] = useState(false);
@@ -368,10 +370,20 @@ export function Onboarding(props: {
                   <Newspaper size={16} />
                   {t("onboarding.welcomeReadSample")}
                 </button>
-                <button class="ob-btn" type="button" onClick={props.onStartReading}>
-                  <Globe size={16} />
-                  {t("onboarding.welcomeReadShared")}
-                </button>
+                <div class="ob-welcome-shared">
+                  <button
+                    class="ob-btn"
+                    type="button"
+                    aria-describedby={props.sharedJoinFailed ? sharedStatusId : undefined}
+                    onClick={props.onStartReading}
+                  >
+                    <Globe size={16} />
+                    {t("onboarding.welcomeReadShared")}
+                  </button>
+                  <div id={sharedStatusId} class="ob-welcome-status" role="status">
+                    {props.sharedJoinFailed && t("shared.joinFailed")}
+                  </div>
+                </div>
                 <button class="ob-btn" type="button" onClick={() => setStep("llm")}>
                   {t("onboarding.setupCreation")}
                   <ArrowRight size={16} />
