@@ -60,6 +60,8 @@ it.each(cases)("README quick start (%s) names the current welcome and fallback l
     messages.shared.tabLabel,
     messages.feed.starterRetry,
     messages.onboarding.readSample,
+    messages.feed.tabLabel,
+    messages.onboarding.readSample,
   ]);
   expect(section).toContain(messages.shared.joinFailed);
 });

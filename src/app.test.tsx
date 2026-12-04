@@ -293,6 +293,40 @@ it.each([
   expect(fetch).not.toHaveBeenCalled();
 });
 
+describe("empty Home at 390px", () => {
+  const { happyDOM } = window as unknown as HappyWindow;
+  const originalViewport = { width: window.innerWidth, height: window.innerHeight };
+  afterEach(() => happyDOM.setViewport(originalViewport));
+
+  it.each([
+    ["ja", "サンプル記事を読む"],
+    ["en", "Read a sample article"],
+    ["zh", "阅读示例文章"],
+  ])("reopens the bundled sample offline after onboarding in %s", (locale, label) => {
+    stubRoom({ connected: false, joinFailed: true });
+    happyDOM.setViewport({ width: 390, height: 844 });
+    const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+    vi.stubGlobal("fetch", fetch);
+    localStorage.setItem("tc-news:locale", locale);
+    localStorage.setItem("tc-news:onboarding-done", "1");
+    const view = render(<LocaleProvider><App /></LocaleProvider>);
+    const action = within(view.getByRole("main")).getByRole("button", { name: label });
+
+    expect(view.queryByRole("dialog")).toBeNull();
+    action.focus();
+    expect(document.activeElement).toBe(action);
+    // Happy DOM does not synthesize the click from native keyboard activation.
+    fireEvent.click(action, { detail: 0 });
+    const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
+    expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(action);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
 it("keeps the existing actions in an ordinary article reader", async () => {
   stubRoom({});
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));

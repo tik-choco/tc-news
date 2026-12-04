@@ -11,6 +11,8 @@ A news app that automatically collects RSS feeds, generates news articles with a
 
 To read news shared by others, select **Read shared news (online)** instead. Shared news needs a network connection. If the **Everyone** tab shows “Could not connect to shared news.”, select **Retry**, or select **Read a sample article** to open the bundled sample.
 
+After onboarding, on an empty **Home**, select **Read a sample article** to reopen the bundled sample.
+
 ## Features
 
 - **RSS collection** — Register RSS 2.0 / Atom feeds and collect them automatically on an interval. Feeds that block cross-origin requests are fetched through a configurable CORS proxy.
