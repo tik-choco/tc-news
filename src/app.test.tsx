@@ -4,7 +4,8 @@ import type { Window as HappyWindow } from "happy-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app";
 import { useNewsRoom } from "./hooks/useNewsRoom";
-import { upsertMyArticle } from "./lib/articleStore";
+import { loadAppSettings } from "./lib/appSettings";
+import { saveSharedArticle, upsertMyArticle } from "./lib/articleStore";
 import { LocaleProvider } from "./lib/i18n";
 import { en, ja } from "./lib/i18n/messages";
 import { zh } from "./lib/i18n/locales/zh";
@@ -359,6 +360,44 @@ it.each(Object.entries({ en, ja, zh }))("offers offline reading and retry in Eve
   fireEvent.click(view.getByRole("link", { name: messages.onboarding.readSample }));
   const reader = within(view.getByRole("dialog", { name: SAMPLE_ARTICLE.title }));
   expect(reader.getByRole("heading", { name: "A rainy day at the library" })).toBeTruthy();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["ja", ja, "この端末に保存済み"],
+  ["en", en, "Saved on this device"],
+  ["zh", zh, "已保存在此设备上"],
+] as const)("keeps saved stories readable in Everyone during a failed join (%s)", (locale, messages, savedLabel) => {
+  const retryJoin = stubRoom({ joinFailed: true });
+  const fetch = vi.fn().mockRejectedValue(new Error("Network blocked"));
+  vi.stubGlobal("fetch", fetch);
+  localStorage.setItem("tc-news:locale", locale);
+  localStorage.setItem("tc-news:onboarding-done", "1");
+  history.replaceState(null, "", "/#/shared");
+  const article = { ...sharedArticle, body: "The library is open again." };
+  expect(saveSharedArticle(article, loadAppSettings().roomId)).toBe(true);
+  const view = render(<LocaleProvider><App /></LocaleProvider>);
+
+  expect(view.getByText(savedLabel)).toBeTruthy();
+  fireEvent.click(view.getByRole("button", { name: messages.feed.starterRetry }));
+  expect(retryJoin).toHaveBeenCalledOnce();
+
+  stubRoom({});
+  view.rerender(<LocaleProvider><App /></LocaleProvider>);
+  fireEvent.click(view.getByRole("button", { name: new RegExp(article.title) }));
+  expect(view.getByText(article.body)).toBeTruthy();
+  expect(view.getAllByText(savedLabel)).toHaveLength(2);
+
+  fireEvent.click(view.getByRole("button", { name: messages.shared.backToList }));
+  stubRoom({ sharedArticles: [article] });
+  view.rerender(<LocaleProvider><App /></LocaleProvider>);
+  expect(view.getAllByText(article.title)).toHaveLength(1);
+  expect(view.getByText(savedLabel)).toBeTruthy();
+
+  stubRoom({ connected: true, sharedArticles: [article] });
+  view.rerender(<LocaleProvider><App /></LocaleProvider>);
+  expect(view.getAllByText(article.title)).toHaveLength(1);
+  expect(view.queryByText(savedLabel)).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 });
 

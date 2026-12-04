@@ -188,6 +188,7 @@ export const fr: Messages = {
     globalEmptyTitle: "Aucun article global pour le moment",
     globalEmptyDesc: "Les articles que quelqu'un publie globalement apparaîtront ici.",
     joinFailed: "Impossible de se connecter aux actualités partagées.",
+    savedOnDevice: "Enregistré sur cet appareil",
     unreadBadge: "{count} non lu(s)",
     reactionButtonAria: "Envoyer une réaction {emoji}",
     rankingTab: "Classement",

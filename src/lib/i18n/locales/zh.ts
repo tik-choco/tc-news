@@ -185,6 +185,7 @@ export const zh: Messages = {
     globalEmptyTitle: "全局中还没有文章",
     globalEmptyDesc: "当有人发布到全局时，会显示在这里。",
     joinFailed: "无法连接到共享新闻。",
+    savedOnDevice: "已保存在此设备上",
     unreadBadge: "{count} 条未读",
     reactionButtonAria: "发送 {emoji} 反应",
     rankingTab: "排行榜",

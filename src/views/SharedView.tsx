@@ -382,6 +382,7 @@ export function SharedView(props: {
   const joinFailed = source === "room" ? props.roomJoinFailed : props.globalJoinFailed;
   const retryJoin = source === "room" ? props.onRetryRoom : props.onRetryGlobal;
   const sourceConnected = source === "room" ? roomConnected : globalConnected;
+  const showingSavedCopies = !sourceConnected && sourceArticles.length > 0;
   const joining = joinFailed === false && !sourceConnected;
   const sourcePeers = source === "room" ? roomPeers : globalPeers;
   const sourceSharedFeeds = source === "room" ? roomSharedFeeds : globalSharedFeeds;
@@ -391,10 +392,10 @@ export function SharedView(props: {
   // dedupes at the wire layer (viewStore.hasViewed via useNewsRoom's
   // sendView) so re-selecting the same article repeatedly is a harmless no-op.
   useEffect(() => {
-    if (!active) return;
+    if (!active || !sourceConnected) return;
     void onView(active.id, "article", source);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id, source]);
+  }, [active?.id, source, sourceConnected]);
 
   // Not stateful — re-read on every render, same idiom as ArticlesView's latestEval.
   const cachedTranslation = active ? getTranslation(active.id, targetLang) : null;
@@ -859,6 +860,7 @@ export function SharedView(props: {
               </>}
             />
           ) : null}
+          {showingSavedCopies ? <p class="badge">{t("shared.savedOnDevice")}</p> : null}
           {sourceArticles.length === 0 ? !joinFailed && !joining && (
             <EmptyState
               icon={Globe}
@@ -1033,6 +1035,7 @@ export function SharedView(props: {
                 />
               </div>
 
+              {showingSavedCopies ? <p class="badge">{t("shared.savedOnDevice")}</p> : null}
               <ArticleReader article={displayArticle ?? active} />
               {recommendationCandidate ? <RecommendationFeedback candidate={recommendationCandidate} compact /> : null}
             </>

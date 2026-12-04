@@ -71,8 +71,7 @@ const TABS: Array<{ id: MainTab; labelKey: string; icon: typeof Newspaper }> = [
   { id: "settings", labelKey: "settings.tabLabel", icon: SettingsIcon },
 ];
 
-// First occurrence wins — callers put the private room's list before the
-// global room's, so a program shared to both shows the room copy.
+// First occurrence wins when an item is available from multiple sources.
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
@@ -201,6 +200,12 @@ export function App() {
   // Programs from both rooms merge into one list for the Shared/Program tabs
   // (room first, so the private-room copy wins over the global re-publish).
   const allSharedPrograms = dedupeById([...sharedPrograms, ...globalRoom.sharedPrograms]);
+
+  function articlesForEveryone(roomId: string, received: NewsArticle[], connected: boolean) {
+    if (connected) return received;
+    const saved = articles.filter((article) => article.origin === roomId);
+    return saved.length ? dedupeById([...received, ...saved]) : received;
+  }
 
   const unread = useUnreadShared([...sharedArticles, ...globalRoom.sharedArticles], tab === "shared");
 
@@ -588,12 +593,14 @@ export function App() {
           <SharedView
             onOpenRoomSettings={() => selectTab("settings", true)}
             roomId={settings.roomId}
-            roomArticles={sharedArticles}
+            roomArticles={articlesForEveryone(settings.roomId, sharedArticles, connected)}
             roomConnected={connected}
             roomJoinFailed={joinFailed}
             onRetryRoom={retryJoin}
             roomPeers={peers}
-            globalArticles={globalRoom.sharedArticles}
+            globalArticles={globalRoomEnabled
+              ? articlesForEveryone(GLOBAL_ARTICLES_ROOM_ID, globalRoom.sharedArticles, globalRoom.connected)
+              : globalRoom.sharedArticles}
             globalConnected={globalRoom.connected}
             globalJoinFailed={settings.roomId !== GLOBAL_ARTICLES_ROOM_ID ? globalRoom.joinFailed : undefined}
             onRetryGlobal={globalRoom.retryJoin}

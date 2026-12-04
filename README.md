@@ -9,7 +9,7 @@ A news app that automatically collects RSS feeds, generates news articles with a
 1. Open the [TC News demo](https://tik-choco.github.io/tc-news/).
 2. On the welcome screen, select **Read a sample article (offline)**. The bundled sample opens without a connection, feeds, or article generation setup.
 
-To read news shared by others, select **Read shared news (online)** instead. Shared news needs a network connection. If the **Everyone** tab shows “Could not connect to shared news.”, select **Retry**, or select **Read a sample article** to open the bundled sample.
+To read news shared by others, select **Read shared news (online)** instead. New shared stories need a network connection. Previously received stories saved on this device remain readable in Everyone while it reconnects. If the **Everyone** tab shows “Could not connect to shared news.”, select **Retry**, or select **Read a sample article** to open the bundled sample.
 
 After onboarding, on an empty **Home**, select **Read a sample article** to reopen the bundled sample.
 

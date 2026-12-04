@@ -36,6 +36,7 @@ const ja = {
   globalEmptyTitle: "グローバルの記事はまだありません",
   globalEmptyDesc: "誰かがグローバルに配信すると、ここに表示されます。",
   joinFailed: "共有ニュースに接続できませんでした。",
+  savedOnDevice: "この端末に保存済み",
   unreadBadge: "未読 {count} 件",
   // Reactions + daily ranking
   reactionButtonAria: "{emoji} リアクションを送る",
@@ -101,6 +102,7 @@ const en: typeof ja = {
   globalEmptyTitle: "No global articles yet",
   globalEmptyDesc: "Articles anyone publishes globally will appear here.",
   joinFailed: "Could not connect to shared news.",
+  savedOnDevice: "Saved on this device",
   unreadBadge: "{count} unread",
   reactionButtonAria: "Send a {emoji} reaction",
   rankingTab: "Ranking",
