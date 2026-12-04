@@ -107,7 +107,8 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const emptyState = within(view.container.querySelector(".empty-state")!);
     const copy = messages.shared;
 
-    expect(emptyState.getByText(copy.emptyTitle)).toBeTruthy();
+    expect(view.container.querySelector(".empty-state-icon")?.getAttribute("aria-hidden")).toBe("true");
+    expect(emptyState.getByRole("heading", { name: copy.emptyTitle, level: 2 })).toBeTruthy();
     expect(emptyState.getByText(`${copy.roomExplanation} ${copy.emptyDescWaiting}`)).toBeTruthy();
     fireEvent.click(emptyState.getByRole("button", { name: copy.openRoomSettings }));
     expect(sharedProps.onOpenRoomSettings).toHaveBeenCalledOnce();
@@ -118,7 +119,7 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const emptyState = within(view.container.querySelector(".empty-state")!);
     const copy = messages.program;
 
-    expect(emptyState.getByText(copy.emptyTitle)).toBeTruthy();
+    expect(emptyState.getByRole("heading", { name: copy.emptyTitle, level: 2 })).toBeTruthy();
     expect(emptyState.getByText(copy.articlesEmpty)).toBeTruthy();
     fireEvent.click(emptyState.getByRole("button", { name: copy.openHome }));
     expect(programProps.onOpenHome).toHaveBeenCalledOnce();
@@ -155,7 +156,7 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const inbox = within(view.container.querySelector(".feed-inbox")!);
     const copy = messages.feed;
 
-    expect(inbox.getByText(copy.inboxNoFeedsTitle)).toBeTruthy();
+    expect(inbox.getByRole("heading", { name: copy.inboxNoFeedsTitle, level: 2 })).toBeTruthy();
     expect(inbox.getByText(copy.inboxNoFeedsDescription)).toBeTruthy();
     expect(inbox.queryByText(copy.inboxCaughtUpTitle)).toBeNull();
     fireEvent.click(inbox.getByRole("button", { name: copy.inboxAddFirstFeed }));
@@ -169,7 +170,7 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const inbox = within(view.container.querySelector(".feed-inbox")!);
     const copy = messages.feed;
 
-    expect(inbox.getByText(copy.inboxCaughtUpTitle)).toBeTruthy();
+    expect(inbox.getByRole("heading", { name: copy.inboxCaughtUpTitle, level: 2 })).toBeTruthy();
     expect(inbox.getByText(copy.inboxCaughtUpDescription)).toBeTruthy();
     expect(inbox.queryByText(copy.inboxNoFeedsTitle)).toBeNull();
     expect(inbox.getByRole("button", { name: copy.refreshNow })).toBeTruthy();
@@ -190,7 +191,7 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const emptyState = within(view.container.querySelector(".empty-state")!);
     const copy = messages.feed;
 
-    expect(emptyState.getByText(copy.inboxFilterEmptyTitle)).toBeTruthy();
+    expect(emptyState.getByRole("heading", { name: copy.inboxFilterEmptyTitle, level: 2 })).toBeTruthy();
     expect(emptyState.getByText(copy.inboxFilterEmptyDescription)).toBeTruthy();
     expect(view.queryByRole("button", { name: sampleLabels.get(locale)! })).toBeNull();
     fireEvent.click(emptyState.getByRole("button", { name: copy.inboxClearFilter }));
@@ -211,9 +212,10 @@ it("lets users return from an empty global list to their room", () => {
   const view = render(<SharedView {...sharedProps} />);
   fireEvent.click(view.getByRole("tab", { name: ja.shared.sourceGlobal }));
   const emptyState = within(view.container.querySelector(".empty-state")!);
+  expect(emptyState.getByRole("heading", { name: ja.shared.globalEmptyTitle, level: 2 })).toBeTruthy();
   expect(emptyState.getByText(ja.shared.globalEmptyDesc)).toBeTruthy();
   fireEvent.click(emptyState.getByRole("button", { name: ja.shared.sourceRoom }));
-  expect(view.getByText(ja.shared.emptyTitle)).toBeTruthy();
+  expect(view.getByRole("heading", { name: ja.shared.emptyTitle, level: 2 })).toBeTruthy();
 });
 
 it("focuses the article picker when an article is available for a program", () => {

@@ -299,6 +299,7 @@ textarea:disabled {
 }
 
 .empty-state-title {
+  margin: 0;
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text);
