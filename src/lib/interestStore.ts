@@ -11,6 +11,8 @@ const MAX_READING_MS = 120_000;
 const listeners = new Set<() => void>();
 const readingSessions = new Map<string, { key: string }>();
 const impressionSessions = new Set<string>();
+const encoder = new TextEncoder();
+const recordByteLengths = new WeakMap<InterestRecord, number>();
 let serial = 0;
 let cachedRaw: string | null | undefined;
 let cachedPreferences: string | null | undefined;
@@ -66,10 +68,22 @@ function bound(state: InterestState, now: number): InterestState {
       seen.add(record.candidate.key);
       return true;
     }).slice(0, MAX_RECORDS);
-  const result = { ...state, records };
-  // Bound the entire UTF-8 payload, including multibyte titles.
-  while (records.length && new TextEncoder().encode(JSON.stringify(result)).length > MAX_BYTES) records.pop();
-  return result;
+  // Account for the empty payload, then add each record and its separator.
+  let bytes = encoder.encode(JSON.stringify({ ...state, records: [] })).length;
+  let retained = 0;
+  for (const record of records) {
+    let recordBytes = recordByteLengths.get(record);
+    if (recordBytes === undefined) {
+      recordBytes = encoder.encode(JSON.stringify(record)).length;
+      // Records are internal and are frozen when published as a snapshot.
+      recordByteLengths.set(record, recordBytes);
+    }
+    bytes += recordBytes + (retained === 0 ? 0 : 1);
+    if (bytes > MAX_BYTES) break;
+    retained++;
+  }
+  records.length = retained;
+  return { ...state, records };
 }
 
 function decode(raw: string | null, now: number): InterestState {
