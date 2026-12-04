@@ -10,7 +10,7 @@ vi.mock("@tik-choco/mistlib", async (importOriginal) => ({
 vi.mock("@tik-choco/mistlib-web", async (importOriginal) => ({
   ...await importOriginal<typeof import("@tik-choco/mistlib-web")>(),
   MistNode: class {
-    constructor() { mocks.construct(); }
+    constructor(nodeId: string, config: unknown) { mocks.construct(nodeId, config); }
     init = mocks.init;
     onEvent = vi.fn();
     onMediaEvent = vi.fn();
@@ -25,6 +25,14 @@ beforeEach(() => {
   mocks.init.mockResolvedValue(undefined);
   mocks.buildInfo.mockReturnValue(JSON.stringify({
     version: "0.6.2", commit: "abc1234", dirty: false, profile: "release", target: "wasm32-unknown-unknown",
+  }));
+});
+
+it("uses local-first Nostr signaling when initializing the node", async () => {
+  const client = await import("./mistClient");
+  await client.getNode();
+  expect(mocks.construct).toHaveBeenCalledWith(client.localNodeId(), expect.objectContaining({
+    signaling: expect.objectContaining({ mode: "nostr_auto" }),
   }));
 });
 

@@ -62,8 +62,7 @@ export async function getNode(): Promise<InstanceType<typeof MistNode>> {
     initPromise = (async () => {
       // Only peers sharing the same invite salt/code discover each other, so
       // pass the family-wide namespace or this node meets no one.
-      const { signaling } = mistSignalingConfig();
-      const n = new MistNode(localNodeId(), { signaling: { ...signaling, mode: "nostr" } });
+      const n = new MistNode(localNodeId(), mistSignalingConfig());
       try {
         await n.init();
       } catch (error) {
