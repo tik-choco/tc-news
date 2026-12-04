@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/preact";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useLastHomeVisit } from "../hooks/useLastHomeVisit";
 import { mergeFeedItems } from "../lib/feedStore";
@@ -21,10 +21,10 @@ const newStory = story("new", "Ocean expedition", 300, 100);
 const oldStory = story("old", "Election results", 200, 150);
 const items = mergeFeedItems([oldStory], [{ ...oldStory, fetchedAt: 300 }, newStory]);
 
-function Inbox() {
+function Inbox({ stories = items }: { stories?: FeedItem[] }) {
   return (
     <LocaleProvider>
-      <FeedInbox items={items} hasFeeds lastVisitAt={useLastHomeVisit()} selectedIds={new Set()}
+      <FeedInbox items={stories} hasFeeds lastVisitAt={useLastHomeVisit()} selectedIds={new Set()}
         onToggleSelect={vi.fn()} onSelectMany={vi.fn()} onOpenItem={vi.fn()} />
     </LocaleProvider>
   );
@@ -34,6 +34,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -73,4 +74,54 @@ it("records when Home is hidden and uses that timestamp on return", () => {
   hidden.mockReturnValue(false);
   fireEvent(document, new Event("visibilitychange"));
   expect(getByText("New since your last visit")).toBeTruthy();
+});
+
+it("filters all batches of new arrivals and restores the full inbox", async () => {
+  localStorage.setItem("tc-news:locale", "en");
+  localStorage.setItem(VISIT_KEY, "200");
+  const observe = vi.fn();
+  let intersect: () => void;
+  vi.stubGlobal("IntersectionObserver", class {
+    observe = observe;
+    disconnect = vi.fn();
+    constructor(callback: IntersectionObserverCallback) {
+      intersect = () => callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      );
+    }
+  });
+  const newerStories = Array.from({ length: 31 }, (_, index) =>
+    story(`new-${index}`, `A${index}`, 300, 100 + index),
+  );
+  const { container, getByRole, queryByText } = render(<Inbox stories={[oldStory, ...newerStories]} />);
+  const filter = getByRole("button", { name: "New since last visit", pressed: false });
+  const cards = () => Array.from(container.querySelectorAll(".feed-item-title"), (title) => title.textContent);
+  expect(cards()).toHaveLength(30);
+  expect(queryByText("A0")).toBeNull();
+
+  await waitFor(() => expect(observe).toHaveBeenCalledTimes(1));
+  fireEvent.click(filter);
+  expect(getByRole("button", { name: "New since last visit", pressed: true })).toBe(filter);
+  await waitFor(() => expect(observe).toHaveBeenCalledTimes(2));
+  act(() => intersect());
+  expect(cards()).toEqual([...newerStories].reverse().map((item) => item.title));
+
+  fireEvent.click(filter);
+  expect(getByRole("button", { name: "All", pressed: true })).toBeTruthy();
+  await waitFor(() => expect(observe).toHaveBeenCalledTimes(3));
+  act(() => intersect());
+  expect(cards()).toEqual([...newerStories].reverse().map((item) => item.title).concat(oldStory.title));
+});
+
+it("can clear the new arrivals filter when no stories match", () => {
+  localStorage.setItem("tc-news:locale", "en");
+  localStorage.setItem(VISIT_KEY, "300");
+  const { getByRole, getByText, queryByText } = render(<Inbox />);
+  const filter = getByRole("button", { name: "New since last visit" });
+  fireEvent.click(filter);
+  expect(getByText("Nothing matches this filter")).toBeTruthy();
+  expect(queryByText(oldStory.title)).toBeNull();
+  fireEvent.click(getByRole("button", { name: "Clear filter" }));
+  expect(getByText(oldStory.title)).toBeTruthy();
 });

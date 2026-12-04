@@ -273,7 +273,7 @@ export function FeedInbox(props: {
   const t = useT();
   const { locale } = useLocale();
   const [collapsed, setCollapsed] = useState<boolean>(readCollapsedInitial);
-  const [filterCat, setFilterCat] = useState<ArticleCategory | null>(null);
+  const [filter, setFilter] = useState<ArticleCategory | "new" | null>(null);
   // 明示的な選択モード。トグルボタン(または長押し)で入り、「完了」で
   // 抜ける。selectedIds.sizeが0になっても勝手には終了しない。
   const [selectionMode, setSelectionMode] = useState(false);
@@ -311,20 +311,20 @@ export function FeedInbox(props: {
     return ARTICLE_CATEGORIES.filter((cat) => seen.has(cat));
   }, [groups]);
 
-  const filteredGroups = filterCat
-    ? groups.filter((group) => coerceCategory(group.item.category) === filterCat)
+  const filteredGroups = filter && filter !== "new"
+    ? groups.filter((group) => coerceCategory(group.item.category) === filter)
     : groups;
   const { visibleGroups, newCount } = useMemo(() => {
     const lastVisitAt = props.lastVisitAt;
-    if (lastVisitAt == null) return { visibleGroups: filteredGroups, newCount: 0 };
+    if (lastVisitAt == null) return { visibleGroups: filter === "new" ? [] : filteredGroups, newCount: 0 };
 
     const newGroups: typeof filteredGroups = [];
     const olderGroups: typeof filteredGroups = [];
     for (const group of filteredGroups) {
       (isNewSinceLastVisit(group.item, lastVisitAt) ? newGroups : olderGroups).push(group);
     }
-    return { visibleGroups: [...newGroups, ...olderGroups], newCount: newGroups.length };
-  }, [filteredGroups, props.lastVisitAt]);
+    return { visibleGroups: filter === "new" ? newGroups : [...newGroups, ...olderGroups], newCount: newGroups.length };
+  }, [filteredGroups, filter, props.lastVisitAt]);
   const visibleIds = useMemo(() => visibleGroups.map((group) => group.item.id), [visibleGroups]);
 
   // 実際にDOMへ描画するのは先頭visibleCount件のみ。「選択」「シフト範囲
@@ -353,12 +353,17 @@ export function FeedInbox(props: {
       active = false;
       observer.disconnect();
     };
-  }, [collapsed, filterCat, visibleCount, remainingCount]);
+  }, [collapsed, filter, visibleCount, remainingCount]);
 
   // 選択UI(チェックボックス等)の表示条件: 選択モード中、またはモーダル
   // 側の「選択に追加」等で既に何か選ばれている場合。
   const selectionActive = selectionMode || selectedIds.size > 0;
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+
+  function changeFilter(next: typeof filter) {
+    setFilter(next);
+    resetVisibleCount();
+  }
 
   function toggleCollapsed() {
     setCollapsed((prev) => {
@@ -452,6 +457,40 @@ export function FeedInbox(props: {
         </button>
       </div>
 
+      {!collapsed && groups.length > 0 && (props.lastVisitAt != null || presentCategories.length > 0 || filter === "new") ? (
+        <div class="feed-filter-bar">
+          <button
+            type="button"
+            class={`feed-filter-chip${filter === null ? " feed-filter-chip--active" : ""}`}
+            aria-pressed={filter === null}
+            onClick={() => changeFilter(null)}
+          >
+            {t("common.categoryAll")}
+          </button>
+          {props.lastVisitAt != null || filter === "new" ? (
+            <button
+              type="button"
+              class={`feed-filter-chip${filter === "new" ? " feed-filter-chip--active" : ""}`}
+              aria-pressed={filter === "new"}
+              onClick={() => changeFilter(filter === "new" ? null : "new")}
+            >
+              {t("feed.inboxNewOnly")}
+            </button>
+          ) : null}
+          {presentCategories.map((cat) => (
+            <button
+              type="button"
+              key={cat}
+              class={`feed-filter-chip${filter === cat ? " feed-filter-chip--active" : ""}`}
+              aria-pressed={filter === cat}
+              onClick={() => changeFilter(cat)}
+            >
+              {t(categoryLabelKey(cat))}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {collapsed ? null : groups.length === 0 ? (
         rawGroups.length > 0 ? (
           <EmptyState icon={Rss} title={t("feed.emptyTitle")} description={t("recommendation.empty")} />
@@ -489,15 +528,12 @@ export function FeedInbox(props: {
         <EmptyState
           icon={Inbox}
           title={t("feed.inboxFilterEmptyTitle")}
-          description={t("feed.inboxFilterEmptyDescription")}
+          description={filter === "new" ? undefined : t("feed.inboxFilterEmptyDescription")}
           action={(
             <button
               type="button"
               class="btn btn-ghost"
-              onClick={() => {
-                setFilterCat(null);
-                resetVisibleCount();
-              }}
+              onClick={() => changeFilter(null)}
             >
               {t("feed.inboxClearFilter")}
             </button>
@@ -505,35 +541,6 @@ export function FeedInbox(props: {
         />
       ) : (
         <div class="feed-inbox-body">
-          {presentCategories.length > 0 ? (
-            <div class="feed-filter-bar">
-              <button
-                type="button"
-                class={`feed-filter-chip${filterCat === null ? " feed-filter-chip--active" : ""}`}
-                aria-pressed={filterCat === null}
-                onClick={() => {
-                  setFilterCat(null);
-                  resetVisibleCount();
-                }}
-              >
-                {t("common.categoryAll")}
-              </button>
-              {presentCategories.map((cat) => (
-                <button
-                  type="button"
-                  key={cat}
-                  class={`feed-filter-chip${filterCat === cat ? " feed-filter-chip--active" : ""}`}
-                  aria-pressed={filterCat === cat}
-                  onClick={() => {
-                    setFilterCat(cat);
-                    resetVisibleCount();
-                  }}
-                >
-                  {t(categoryLabelKey(cat))}
-                </button>
-              ))}
-            </div>
-          ) : null}
           <div class={`feed-items-grid${selectionActive ? " feed-items-grid--selecting" : ""}`}>
             {shownGroups.map((group, index) => {
               const card = <FeedItemCard
@@ -560,7 +567,7 @@ export function FeedInbox(props: {
               ) : card;
               return (
                 <Fragment key={group.item.id}>
-                  {newCount > 0 && index === dividerIndex ? (
+                  {filter !== "new" && newCount > 0 && index === dividerIndex ? (
                     <div class="feed-inbox-visit-divider">
                       {dividerIndex > 0 ? <span aria-hidden="true">↑ </span> : null}
                       {t("feed.inboxNewSinceVisit")}

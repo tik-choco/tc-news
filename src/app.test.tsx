@@ -380,6 +380,35 @@ describe("new since the last visit", () => {
     expect(document.title).toBe("TC News");
   });
 
+  it("offers a focusable localized Home inbox filter at 390px", async () => {
+    const { happyDOM } = window as unknown as HappyWindow;
+    const originalViewport = { width: window.innerWidth, height: window.innerHeight };
+    stubRoom({ connected: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));
+    localStorage.setItem("tc-news:locale", "fr");
+    seedFeed(1000);
+    happyDOM.setViewport({ width: 390, height: 844 });
+
+    try {
+      const view = render(<LocaleProvider><App /></LocaleProvider>);
+      const inbox = within(view.container.querySelector<HTMLElement>(".feed-inbox")!);
+      const filter = await inbox.findByRole("button", {
+        name: "Nouveautés depuis la dernière visite",
+        pressed: false,
+      });
+      filter.focus();
+      expect(document.activeElement).toBe(filter);
+      expect(filter).toBeInstanceOf(HTMLButtonElement);
+      fireEvent.click(filter);
+      expect(inbox.queryByText("Old harbour reopens")).toBeNull();
+      expect(inbox.getByText("Rain expected over the weekend")).toBeTruthy();
+      fireEvent.click(filter);
+      expect(inbox.getByText("Old harbour reopens")).toBeTruthy();
+    } finally {
+      happyDOM.setViewport(originalViewport);
+    }
+  });
+
   it.each(Object.entries({ ja, en, zh }))("shows no badge or title count when nothing is new (%s)", (locale, messages) => {
     stubRoom({ connected: true });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network blocked")));

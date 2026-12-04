@@ -70,6 +70,7 @@ const ja = {
   // now a collapsible secondary section below the article grids)
   inboxHeading: "新着アイテム",
   inboxNewSinceVisit: "前回の訪問以降の新着",
+  inboxNewOnly: "前回の訪問以降の新着のみ",
   // Home tab badge: stories that arrived since the last visit
   newSinceVisitBadge: "新着 {count} 件",
   inboxHint: "アイテムを選ぶとAI記事にまとめられます",
@@ -165,6 +166,7 @@ const en: typeof ja = {
   homeShowLess: "Show fewer",
   inboxHeading: "Incoming items",
   inboxNewSinceVisit: "New since your last visit",
+  inboxNewOnly: "New since last visit",
   newSinceVisitBadge: "{count} new",
   inboxHint: "Select items to turn them into AI articles",
   inboxCollapseAria: "Collapse incoming items",

@@ -94,6 +94,7 @@ export const fr: Messages = {
     // now a collapsible secondary section below the article grids)
     inboxHeading: "Nouveaux éléments",
     inboxNewSinceVisit: "Nouveautés depuis votre dernière visite",
+    inboxNewOnly: "Nouveautés depuis la dernière visite",
     newSinceVisitBadge: "{count} nouveau(x)",
     inboxHint: "Sélectionnez des éléments à transformer en articles par l'IA",
     inboxCollapseAria: "Réduire les nouveaux éléments",
