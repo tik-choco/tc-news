@@ -3,7 +3,7 @@
 // 中身(フォーム/一覧/インライン編集)はHEAD版FeedViewの <aside class="feed-sidebar">
 // をそのまま移設したもので、挙動は変えていない。
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { PanelLeftClose, Pencil, Plus, RefreshCw, Rss, Trash2 } from "lucide-preact";
 import type { FeedSource } from "../types";
 import { formatRelativeTime } from "../components/ArticleCard";
@@ -18,7 +18,8 @@ export function FeedManageSidebar(props: {
   focusRequest?: number;
   refreshing: boolean;
   lastRefreshedAt: number | null;
-  errors: Record<string, string>;
+  errors: Partial<Record<string, { message: string }>>;
+  suggestions?: ComponentChildren;
   onRefreshAll: () => void;
   onAddFeed: (url: string, label?: string) => void;
   onRemoveFeed: (id: string) => void;
@@ -33,6 +34,7 @@ export function FeedManageSidebar(props: {
     refreshing,
     lastRefreshedAt,
     errors,
+    suggestions,
     onRefreshAll,
     onAddFeed,
     onRemoveFeed,
@@ -156,6 +158,7 @@ export function FeedManageSidebar(props: {
           <Plus size={15} /> {t("feed.addFeed")}
         </button>
       </form>
+      {suggestions}
 
       <ul class="feed-list">
         {feeds.length === 0 ? <li class="feed-list-empty">{t("feed.noFeeds")}</li> : null}
@@ -190,7 +193,7 @@ export function FeedManageSidebar(props: {
                   </button>
                 </div>
               </div>
-              {errors[feed.id] ? <p class="feed-row-error">{errors[feed.id]}</p> : null}
+              {errors[feed.id] ? <p class="feed-row-error">{errors[feed.id]?.message}</p> : null}
             </li>
           ) : (
             <li key={feed.id} class="feed-row">
@@ -218,7 +221,7 @@ export function FeedManageSidebar(props: {
               >
                 <Trash2 size={14} />
               </button>
-              {errors[feed.id] ? <p class="feed-row-error">{errors[feed.id]}</p> : null}
+              {errors[feed.id] ? <p class="feed-row-error">{errors[feed.id]?.message}</p> : null}
             </li>
           ),
         )}

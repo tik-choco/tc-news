@@ -20,7 +20,8 @@ import type { JSX } from "preact";
 import { Radio } from "lucide-preact";
 import type { AppSettings, FeedItem, NewsArticle, RadioProgram } from "../types";
 import { useLastHomeVisit } from "../hooks/useLastHomeVisit";
-import { STARTER_FEEDS, useFeeds } from "../hooks/useFeeds";
+import { useFeeds } from "../hooks/useFeeds";
+import { STARTER_FEEDS, isStarterFeed } from "../lib/starterFeeds";
 import { generateArticle } from "../lib/generate";
 import { runOrchestratedGeneration } from "../lib/orchestrate";
 import { isMuted, loadMutedDids } from "../lib/muteStore";
@@ -485,7 +486,28 @@ export function FeedView(props: {
 
   const noArticles = articles.length === 0 && globalArticles.length === 0;
   const showStarterSetup = feeds.length === 0 && items.length === 0 && noArticles;
-  const showStarterProgress = startedStarterCollection && feeds.length > 0 && items.length === 0;
+  const failedFeeds = feeds.filter((feed) => feed.enabled && errors[feed.id] !== undefined);
+  const showFeedFailure = failedFeeds.length > 0 && (items.length === 0 || failedFeeds.some((feed) => isStarterFeed(feed.url)));
+  const showStarterLoading = refreshing && items.length === 0 && feeds.some((feed) => feed.enabled && isStarterFeed(feed.url));
+  const showStarterProgress = items.length === 0 && (showStarterLoading || showFeedFailure);
+  const failureKind = failedFeeds[0] && errors[failedFeeds[0].id]?.kind;
+  const failureMessages = {
+    offline: "feed.starterFailedOffline",
+    timeout: "feed.starterFailedTimeout",
+    format: "feed.starterFailedFormat",
+    unreachable: "feed.starterFailedUnreachable",
+  };
+  const failureReason = failureKind && failedFeeds.every((feed) => errors[feed.id]?.kind === failureKind)
+    ? t(failureMessages[failureKind])
+    : "";
+  const failedSourceNames = showFeedFailure && items.length > 0
+    ? new Intl.ListFormat(locale).format(failedFeeds.map((feed) => feed.label || feed.url))
+    : "";
+  const feedStatus = refreshing
+    ? t("feed.starterLoading")
+    : failedSourceNames
+      ? [t("feed.starterPartial", { sources: failedSourceNames }), failureReason].filter(Boolean).join(" ")
+      : failureReason || t("feed.starterFailed");
   const showStarterHeadlines = startedStarterCollection && items.length > 0 && noArticles;
   const starterFeeds = STARTER_FEEDS.map(({ url, labels }) => ({
     url,
@@ -495,8 +517,9 @@ export function FeedView(props: {
     if (addStarterFeeds(sources)) setStartedStarterCollection(true);
   }
 
-  const starterFeedActions = starterFeeds.map((source, index) => (
-    <button key={source.url} ref={index === 0 ? firstSourceButton : undefined} type="button" class="btn btn-ghost" disabled={refreshing}
+  const availableStarterFeeds = starterFeeds.filter((source) => !feeds.some((feed) => feed.url === source.url));
+  const starterFeedActions = (sources: typeof starterFeeds, focusFirst = false) => sources.map((source, index) => (
+    <button key={source.url} ref={focusFirst && index === 0 ? firstSourceButton : undefined} type="button" class="btn btn-ghost" disabled={refreshing}
       onClick={() => startFeeds([source])}>
       {t("feed.starterAddSource", { source: source.label })}
     </button>
@@ -532,6 +555,9 @@ export function FeedView(props: {
         refreshing={refreshing}
         lastRefreshedAt={lastRefreshedAt}
         errors={errors}
+        suggestions={showFeedFailure && availableStarterFeeds.length > 0 ? (
+          <div class="feed-starter-actions">{starterFeedActions(availableStarterFeeds)}</div>
+        ) : null}
         onRefreshAll={handleRefreshAll}
         onAddFeed={addFeed}
         onRemoveFeed={removeFeed}
@@ -571,19 +597,25 @@ export function FeedView(props: {
                 event.preventDefault();
                 openFeedManager();
               }}>{t("feed.starterOwn")}</a>
-              {starterFeedActions}
+              {starterFeedActions(starterFeeds, true)}
               {sampleAction}
             </div>
           </div>
         ) : null}
 
-        {showArticleSections && showStarterProgress ? (
+        {showArticleSections && (showStarterLoading || showFeedFailure) ? (
           <div class="feed-starter">
-            <p role="status">{t(refreshing ? "feed.starterLoading" : "feed.starterFailed")}</p>
-            {!refreshing ? (
-              <button type="button" class="btn btn-primary" onClick={() => void refreshAll()}>
-                {t("feed.starterRetry")}
-              </button>
+            <p role="status">{feedStatus}</p>
+            {showFeedFailure ? (
+              <div class="feed-starter-actions">
+                <button type="button" class="btn btn-primary" disabled={refreshing} onClick={handleRefreshAll}>
+                  {t("feed.starterRetry")}
+                </button>
+                {sampleAction}
+                <button type="button" class="btn btn-ghost" onClick={openFeedManager}>
+                  {t("feed.starterOtherSources")}
+                </button>
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -644,7 +676,7 @@ export function FeedView(props: {
             recommendationState={recommendationState}
             trackImpressions={!openItem && !openArticleRecord}
             onManageFeeds={openFeedManager}
-            noFeedsAction={<>{starterFeedActions}{sampleAction}</>}
+            noFeedsAction={<>{starterFeedActions(starterFeeds, true)}{sampleAction}</>}
             onRefresh={handleRefreshAll}
           />
         ) : null}

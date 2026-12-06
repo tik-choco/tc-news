@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchFeedItems, fetchFeedTitle, parseFeedTitle, parseFeedXml } from "./rss";
+import { DEFAULT_APP_SETTINGS } from "./appSettings";
+import { FeedFetchError, fetchFeedItems, fetchFeedTitle, parseFeedTitle, parseFeedXml } from "./rss";
+import { STARTER_FEEDS } from "./starterFeeds";
 import { tGlobal } from "./i18n";
 import type { FeedSource } from "../types";
 
@@ -244,6 +246,7 @@ describe("parseFeedTitle", () => {
   </item>
 </rdf:RDF>`;
     expect(parseFeedTitle(rdfXml)).toBe("Example RDF Channel");
+    expect(parseFeedXml(rdfXml, makeSource())).toMatchObject([{ title: "First Article" }]);
   });
 
   it("returns null for XML with neither a channel nor a feed title", () => {
@@ -329,5 +332,100 @@ describe("fetchFeedItems", () => {
     await expect(fetchFeedItems(source, "")).rejects.toThrow(
       tGlobal("errors.feedFetchFailed", { label: "The Verge", detail: "HTTP 404" }),
     );
+  });
+
+  describe("with the built-in proxy", () => {
+    const source = makeSource({ url: STARTER_FEEDS[0].url });
+    const encoded = encodeURIComponent(source.url);
+    const okXml = `<rss><channel><item><title>Story</title><guid>g1</guid><link>https://news.example/1</link></item></channel></rss>`;
+
+    it("moves on to a fallback relay when the default proxy refuses the request", async () => {
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url.startsWith("https://api.allorigins.win/")) return new Response(okXml);
+        if (url.startsWith("https://corsproxy.io/")) return new Response("blocked", { status: 403 });
+        throw new TypeError("Failed to fetch");
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const items = await fetchFeedItems(source, DEFAULT_APP_SETTINGS.corsProxy);
+
+      expect(items.map((item) => item.title)).toEqual(["Story"]);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        source.url,
+        DEFAULT_APP_SETTINGS.corsProxy + encoded,
+        "https://api.allorigins.win/raw?url=" + encoded,
+      ]);
+    });
+
+    it("skips a route that answers 200 with a web page instead of a feed", async () => {
+      const fetchMock = vi.fn(async (url: string) => {
+        if (url === source.url) throw new TypeError("Failed to fetch");
+        if (url.startsWith("https://corsproxy.io/")) return new Response("<!doctype html><title>Upgrade</title>");
+        return new Response(okXml);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(fetchFeedItems(source, DEFAULT_APP_SETTINGS.corsProxy)).resolves.toHaveLength(1);
+    });
+
+    it("does not send the feed URL to extra relays when the reader chose their own proxy", async () => {
+      const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(fetchFeedItems(source, "https://proxy.example.com/?url=")).rejects.toThrow();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("limits the extra relay to the exact public preset URLs", async () => {
+      const privateSource = makeSource({ url: `${source.url}?token=private` });
+      const proxy = DEFAULT_APP_SETTINGS.corsProxy;
+      const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+      vi.stubGlobal("fetch", fetchMock);
+
+      await expect(fetchFeedItems(privateSource, proxy)).rejects.toThrow();
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+        privateSource.url,
+        proxy + encodeURIComponent(privateSource.url),
+      ]);
+    });
+  });
+
+  describe("failure reasons", () => {
+    const source = makeSource();
+    const failureKind = async (proxy: string) =>
+      fetchFeedItems(source, proxy).then(
+        () => "loaded",
+        (error: unknown) => (error as FeedFetchError).kind,
+      );
+
+    it("reports unreachable when every route is blocked or refused", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+      await expect(failureKind(DEFAULT_APP_SETTINGS.corsProxy)).resolves.toBe("unreachable");
+    });
+
+    it("reports a timeout when a route is aborted", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("aborted", "AbortError")));
+      await expect(failureKind("https://proxy.example.com/?url=")).resolves.toBe("timeout");
+    });
+
+    it("reports a format problem when the answer is not a feed", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html><body>Sign in</body></html>")));
+      await expect(failureKind("")).resolves.toBe("format");
+    });
+
+    it("reports offline whatever else went wrong", async () => {
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+      try {
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+        await expect(failureKind(DEFAULT_APP_SETTINGS.corsProxy)).resolves.toBe("offline");
+      } finally {
+        Reflect.deleteProperty(navigator, "onLine");
+      }
+    });
+
+    it("still accepts a valid feed that has no items yet", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<rss><channel><title>Empty</title></channel></rss>")));
+      await expect(fetchFeedItems(source, "")).resolves.toEqual([]);
+    });
   });
 });

@@ -3,7 +3,9 @@
 // dependency list (and bundle size) small.
 import type { FeedItem, FeedSource } from "../types";
 import { tGlobal } from "./i18n";
+import { DEFAULT_APP_SETTINGS } from "./appSettings";
 import { fetchLocalRelayText, fetchText } from "./externalHtml";
+import { isStarterFeed } from "./starterFeeds";
 
 const MAX_SUMMARY_LENGTH = 500;
 
@@ -290,113 +292,113 @@ function parseAtomEntry(entry: Element, source: FeedSource, now: number): FeedIt
   };
 }
 
-/** Parses raw feed XML (RSS 2.0 or Atom) into normalized FeedItem[]. Returns
- * [] for unparseable input rather than throwing — callers treat an empty
- * result as "nothing new", which is the safe default for a background poll. */
-export function parseFeedXml(xml: string, source: FeedSource, now: number = Date.now()): FeedItem[] {
-  let doc: Document;
+function readFeedDocument(xml: string): Document | null {
   try {
-    doc = new DOMParser().parseFromString(xml, "text/xml");
-  } catch {
-    return [];
-  }
-  if (doc.querySelector("parsererror")) return [];
-
-  const rssItems = Array.from(doc.querySelectorAll("channel > item"));
-  if (rssItems.length > 0) {
-    return rssItems.map((item) => parseRss2Item(item, source, now));
-  }
-
-  const atomEntries = Array.from(doc.querySelectorAll("feed > entry"));
-  if (atomEntries.length > 0) {
-    return atomEntries.map((entry) => parseAtomEntry(entry, source, now));
-  }
-
-  return [];
-}
-
-/** Extracts the feed-wide title (not an item/entry title) for auto-labeling
- * a newly added source. `channel > title` covers both RSS 2.0 and RSS
- * 1.0/RDF (whose <channel> is a direct child of the <rdf:RDF> root, in the
- * feed's default namespace, so the unprefixed selector still matches).
- * `feed > title` covers Atom — a direct-child selector so it doesn't pick up
- * an <entry>'s own <title> instead. Returns null for unparseable XML or a
- * feed with no discoverable title. */
-export function parseFeedTitle(xml: string): string | null {
-  let doc: Document;
-  try {
-    doc = new DOMParser().parseFromString(xml, "text/xml");
+    const doc = new DOMParser().parseFromString(xml, "text/xml");
+    const root = doc.documentElement;
+    if (!root || doc.querySelector("parsererror")) return null;
+    const name = localNameOf(root);
+    if (name === "feed" || (["rss", "rdf"].includes(name) && doc.querySelector("channel"))) return doc;
   } catch {
     return null;
   }
-  if (doc.querySelector("parsererror")) return null;
-
-  const channelTitle = textOf(doc.querySelector("channel > title"));
-  if (channelTitle) return channelTitle;
-
-  const feedTitle = textOf(doc.querySelector("feed > title"));
-  if (feedTitle) return feedTitle;
-
   return null;
 }
 
-/** Prefer the verified workspace relay. Otherwise fetch `url` directly;
- * on any failure (network error or non-2xx),
- * retries once through `corsProxy` (if configured) before giving up. Shared
- * by fetchFeedItems and fetchFeedTitle so both get the same direct→proxy
- * fallback behavior. */
-async function fetchXmlWithProxyFallback(
-  url: string,
-  corsProxy: string,
-): Promise<{ xml: string | null; directFailedAsNetworkError: boolean; lastError: unknown }> {
-  const relayed = await fetchLocalRelayText(url);
-  if (relayed !== null) {
-    return { xml: relayed, directFailedAsNetworkError: false, lastError: null };
+function itemsFromDocument(doc: Document, source: FeedSource, now: number): FeedItem[] {
+  const root = doc.documentElement;
+  if (localNameOf(root) === "feed") {
+    return Array.from(doc.querySelectorAll("feed > entry"), (entry) => parseAtomEntry(entry, source, now));
   }
-  let xml: string | null = null;
-  let lastError: unknown = null;
-  // TypeError is what fetch() throws for network-layer failures (a CORS
-  // rejection or being offline) — as opposed to the `Error("HTTP …")` that
-  // fetchText throws for a non-2xx response, which no proxy can fix.
-  let directFailedAsNetworkError = false;
-
-  try {
-    xml = await fetchText(url);
-  } catch (err) {
-    lastError = err;
-    directFailedAsNetworkError = err instanceof TypeError;
-  }
-
-  if (xml === null && corsProxy) {
-    try {
-      xml = await fetchText(corsProxy + encodeURIComponent(url));
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
-  return { xml, directFailedAsNetworkError, lastError };
+  const rssItems = localNameOf(root) === "rdf"
+    ? Array.from(root.children).filter((child) => localNameOf(child) === "item")
+    : Array.from(doc.querySelectorAll("channel > item"));
+  return rssItems.map((item) => parseRss2Item(item, source, now));
 }
 
-/** Fetches via the workspace relay when available, otherwise directly;
- * on any failure (network error or non-2xx),
- * retries once through the configured CORS proxy before giving up. */
-export async function fetchFeedItems(source: FeedSource, corsProxy: string): Promise<FeedItem[]> {
-  const { xml, directFailedAsNetworkError, lastError } = await fetchXmlWithProxyFallback(source.url, corsProxy);
+/** Parses RSS or Atom into normalized items. Invalid input yields no items. */
+export function parseFeedXml(xml: string, source: FeedSource, now: number = Date.now()): FeedItem[] {
+  const doc = readFeedDocument(xml);
+  return doc ? itemsFromDocument(doc, source, now) : [];
+}
 
-  if (xml === null) {
-    // Direct fetch failed at the network layer and there's no proxy
-    // configured to retry through: this is a permanent CORS dead end, not a
-    // transient failure, so point the user at the fix instead of the raw
-    // (unhelpful, unclearable) network error message.
-    if (directFailedAsNetworkError && !corsProxy) {
-      throw new Error(tGlobal("errors.feedFetchNoCorsProxy", { label: source.label || source.url }));
-    }
-    const detail = lastError instanceof Error ? lastError.message : String(lastError);
-    throw new Error(tGlobal("errors.feedFetchFailed", { label: source.label || source.url, detail }));
+function titleFromDocument(doc: Document): string | null {
+  return textOf(doc.querySelector("channel > title")) || textOf(doc.querySelector("feed > title")) || null;
+}
+
+/** Extracts the feed-wide title for auto-labeling a newly added source. */
+export function parseFeedTitle(xml: string): string | null {
+  const doc = readFeedDocument(xml);
+  return doc ? titleFromDocument(doc) : null;
+}
+
+/** Why a feed could not be loaded, in terms a reader can act on. */
+export type FeedFailureKind = "offline" | "timeout" | "unreachable" | "format";
+
+export class FeedFetchError extends Error {
+  readonly kind: FeedFailureKind;
+  constructor(message: string, kind: FeedFailureKind, cause?: unknown) {
+    super(message, { cause });
+    this.name = "FeedFetchError";
+    this.kind = kind;
+  }
+}
+
+// The extra relay only receives the exact public preset URLs, and only with
+// the default proxy selected. Custom feed URLs can contain private tokens.
+const STARTER_PROXY = "https://api.allorigins.win/raw?url=";
+const STARTER_PROXY_TIMEOUT_MS = 6_000;
+
+/** Try each available route until one returns RSS or Atom. */
+async function fetchFeedDocument(url: string, corsProxy: string): Promise<Document> {
+  const failures: FeedFetchError[] = [];
+  const relayed = await fetchLocalRelayText(url);
+  if (relayed !== null) {
+    const doc = readFeedDocument(relayed);
+    if (doc) return doc;
+    failures.push(new FeedFetchError("Response is not an RSS or Atom feed", "format"));
   }
 
-  return parseFeedXml(xml, source, Date.now());
+  const encodedUrl = encodeURIComponent(url);
+  const routes: { url: string; timeout?: number }[] = [{ url }];
+  if (corsProxy) routes.push({ url: corsProxy + encodedUrl });
+  if (corsProxy === DEFAULT_APP_SETTINGS.corsProxy && isStarterFeed(url)) {
+    routes.push({ url: STARTER_PROXY + encodedUrl, timeout: STARTER_PROXY_TIMEOUT_MS });
+  }
+
+  for (const route of routes) {
+    if (globalThis.navigator?.onLine === false) throw new FeedFetchError("Offline", "offline");
+    try {
+      const doc = readFeedDocument(await fetchText(route.url, route.timeout));
+      if (doc) return doc;
+      failures.push(new FeedFetchError("Response is not an RSS or Atom feed", "format"));
+    } catch (error) {
+      const kind = error instanceof Error && error.name === "AbortError" ? "timeout" : "unreachable";
+      failures.push(new FeedFetchError(error instanceof Error ? error.message : String(error), kind, error));
+    }
+  }
+
+  if (globalThis.navigator?.onLine === false) throw new FeedFetchError("Offline", "offline");
+  throw failures.find((failure) => failure.kind !== "unreachable")
+    ?? failures.at(-1)
+    ?? new FeedFetchError("Could not reach feed", "unreachable");
+}
+
+/** Fetches and parses a feed, with a localized error when all routes fail. */
+export async function fetchFeedItems(source: FeedSource, corsProxy: string): Promise<FeedItem[]> {
+  let doc: Document;
+  try {
+    doc = await fetchFeedDocument(source.url, corsProxy);
+  } catch (error) {
+    if (!(error instanceof FeedFetchError)) throw error;
+    const label = source.label || source.url;
+    const message = !corsProxy && error.cause instanceof TypeError
+      ? tGlobal("errors.feedFetchNoCorsProxy", { label })
+      : tGlobal("errors.feedFetchFailed", { label, detail: error.message });
+    throw new FeedFetchError(message, error.kind, error);
+  }
+
+  return itemsFromDocument(doc, source, Date.now());
 }
 
 /** Best-effort fetch of a feed's title, for auto-populating a newly added
@@ -404,7 +406,9 @@ export async function fetchFeedItems(source: FeedSource, corsProxy: string): Pro
  * throwing — a missing title just leaves the caller's placeholder label in
  * place, which is not worth surfacing as an error. */
 export async function fetchFeedTitle(url: string, corsProxy: string): Promise<string | null> {
-  const { xml } = await fetchXmlWithProxyFallback(url, corsProxy);
-  if (xml === null) return null;
-  return parseFeedTitle(xml);
+  try {
+    return titleFromDocument(await fetchFeedDocument(url, corsProxy));
+  } catch {
+    return null;
+  }
 }

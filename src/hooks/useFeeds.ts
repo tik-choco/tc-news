@@ -2,19 +2,14 @@
 // round-trip so views just consume state.
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { AppSettings, FeedItem, FeedSource } from "../types";
-import { fetchFeedItems } from "../lib/rss";
+import { FeedFetchError, fetchFeedItems } from "../lib/rss";
 import { classifyFeedItems } from "../lib/feedClassify";
 import { loadFeedItems, loadFeeds, mergeFeedItems, saveFeedItems, saveFeeds } from "../lib/feedStore";
 import { addFeedSubscription, removeFeedSubscription, updateFeedSubscriptions } from "../lib/feedSubscriptions";
 import { subscribeKvHydrated } from "../lib/kvStore";
 
-export const STARTER_FEEDS = [
-  { labels: { ja: "NHKニュース", en: "NHK News", zh: "NHK 新闻" }, url: "https://www.nhk.or.jp/rss/news/cat0.xml" },
-  { labels: { ja: "BBCニュース", en: "BBC News", zh: "BBC 新闻" }, url: "https://feeds.bbci.co.uk/news/rss.xml" },
-  { labels: { ja: "ガーディアン", en: "The Guardian", zh: "卫报" }, url: "https://www.theguardian.com/world/rss" },
-];
-
 type StarterFeed = Pick<FeedSource, "url" | "label">;
+type FeedErrors = Partial<Record<string, FeedFetchError>>;
 
 export function useFeeds(settings: AppSettings): {
   feeds: FeedSource[];
@@ -27,13 +22,13 @@ export function useFeeds(settings: AppSettings): {
   refreshing: boolean;
   refreshAll(): Promise<FeedItem[]>;
   lastRefreshedAt: number | null;
-  errors: Record<string, string>;
+  errors: FeedErrors;
 } {
   const [feeds, setFeeds] = useState<FeedSource[]>(() => loadFeeds());
   const [items, setItems] = useState<FeedItem[]>(() => loadFeedItems());
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<number | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FeedErrors>({});
 
   // Refs mirror state so refreshAll always sees the latest values without
   // needing to be recreated (and re-triggering the interval effect) on
@@ -62,7 +57,7 @@ export function useFeeds(settings: AppSettings): {
 
     const existingIds = new Set(itemsRef.current.map((i) => i.id));
     const incoming: FeedItem[] = [];
-    const nextErrors: Record<string, string> = {};
+    const nextErrors: FeedErrors = {};
 
     results.forEach((result, idx) => {
       const feed = targets[idx];
@@ -70,7 +65,9 @@ export function useFeeds(settings: AppSettings): {
         incoming.push(...result.value);
       } else {
         const reason = result.reason;
-        nextErrors[feed.id] = reason instanceof Error ? reason.message : String(reason);
+        nextErrors[feed.id] = reason instanceof FeedFetchError
+          ? reason
+          : new FeedFetchError(reason instanceof Error ? reason.message : String(reason), "unreachable", reason);
       }
     });
 
@@ -145,19 +142,21 @@ export function useFeeds(settings: AppSettings): {
   }, [settings.refreshIntervalMin, refreshAll]);
 
   const addFeed = useCallback((url: string, label?: string) => {
-    addFeedSubscription(url, label, corsProxyRef.current);
-  }, []);
+    if (addFeedSubscription(url, label, corsProxyRef.current)) void refreshAll();
+  }, [refreshAll]);
 
   const addStarterFeeds = useCallback((sources: StarterFeed[]) => {
-    if (feedsRef.current.length > 0 || loadFeeds().length > 0 || refreshingRef.current) return false;
+    if (refreshingRef.current) return false;
+    const next = loadFeeds();
+    const previousCount = next.length;
+    const urls = new Set(next.map((feed) => feed.url));
     const addedAt = Date.now();
-    const next = sources.map((source) => ({
-      ...source,
-      id: crypto.randomUUID(),
-      enabled: true,
-      addedAt,
-    }));
-    if (!saveFeeds(next)) return false;
+    for (const source of sources) {
+      if (urls.has(source.url)) continue;
+      urls.add(source.url);
+      next.push({ ...source, id: crypto.randomUUID(), enabled: true, addedAt });
+    }
+    if (next.length === previousCount || !saveFeeds(next)) return false;
     feedsRef.current = next;
     setFeeds(next);
     void refreshAll();
