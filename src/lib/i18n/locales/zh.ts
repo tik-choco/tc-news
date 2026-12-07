@@ -246,7 +246,8 @@ export const zh: Messages = {
     roomId: "共享房间ID",
     roomIdHint: "用于文章收发和 tc-chat 联动的 mistlib 房间 ID。",
     corsProxy: "CORS 代理",
-    corsProxyHint: "用于无法直接获取的订阅源的中继地址，会在其末尾附加订阅源网址后调用。",
+    corsProxyHint:
+      "用于无法直接获取的订阅源和文章页面的中继地址。设置后，订阅源和文章的网址会发送到该中继地址。请自行确认中继服务的使用条款。",
     refreshInterval: "自动刷新间隔(分钟，0 为禁用)",
     autoGenerate: "新文章累计达到3篇以上时自动生成文章",
     programRuby: "为节目台词标注注音假名(振假名)",

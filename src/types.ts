@@ -97,7 +97,7 @@ export interface AppSettings {
   theme: "light" | "dark";
   userName: string;
   roomId: string;             // mistlib共有ルームID(既定 "tc-news")
-  corsProxy: string;          // 例 "https://corsproxy.io/?url=" — encodeURIComponent(feedUrl) を後置
+  corsProxy: string;          // 既定は空(中継なし)。利用者が指定した場合のみ encodeURIComponent(feedUrl) を後置
   refreshIntervalMin: number; // RSS自動更新間隔(分)、0で無効。既定30
   autoGenerate: boolean;      // 新着アイテムから記事を自動生成。既定 false
   globalShare: boolean;       // 共有時にグローバルルーム(tc-global-articles)へも配信。新規利用時の既定 false

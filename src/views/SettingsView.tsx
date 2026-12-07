@@ -146,7 +146,7 @@ export function SettingsView({ settings, onSettingsChange, agentTools, openGener
               <span>{t("settings.corsProxy")}</span>
               <input
                 value={settings.corsProxy}
-                placeholder="https://corsproxy.io/?url="
+                placeholder="https://proxy.example.com/?url="
                 onInput={(e) => updateGeneral({ corsProxy: e.currentTarget.value })}
               />
               <span class="field-hint">{t("settings.corsProxyHint")}</span>

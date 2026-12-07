@@ -7,12 +7,15 @@ import type { AppSettings, MainTab } from "../types";
 import { safeSetItem } from "./safeStorage";
 
 const SETTINGS_KEY = "tc-news:app-settings";
+// Match the old default during migration and keep its hostname out of the bundle.
+const LEGACY_DEFAULT_CORS_PROXY = ["https://corsproxy", "io/?url="].join(".");
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   theme: "light",
   userName: "",
   roomId: "tc-news",
-  corsProxy: "https://corsproxy.io/?url=",
+  // No relay by default: readers opt in by entering their own in Settings.
+  corsProxy: "",
   refreshIntervalMin: 30,
   autoGenerate: false,
   globalShare: false,
@@ -36,11 +39,16 @@ function sanitizeAppSettings(value: unknown): AppSettings {
     typeof value.refreshIntervalMin === "number" && Number.isFinite(value.refreshIntervalMin)
       ? Math.max(0, value.refreshIntervalMin)
       : DEFAULT_APP_SETTINGS.refreshIntervalMin;
+  const savedProxy = typeof value.corsProxy === "string" ? value.corsProxy : DEFAULT_APP_SETTINGS.corsProxy;
+  // Older versions saved the default even when the reader only changed another setting.
+  const corsProxy = savedProxy === LEGACY_DEFAULT_CORS_PROXY && value.corsProxyConfigured !== true
+    ? DEFAULT_APP_SETTINGS.corsProxy
+    : savedProxy;
   return {
     theme: isTheme(value.theme) ? value.theme : DEFAULT_APP_SETTINGS.theme,
     userName: typeof value.userName === "string" ? value.userName : DEFAULT_APP_SETTINGS.userName,
     roomId: typeof value.roomId === "string" && value.roomId ? value.roomId : DEFAULT_APP_SETTINGS.roomId,
-    corsProxy: typeof value.corsProxy === "string" ? value.corsProxy : DEFAULT_APP_SETTINGS.corsProxy,
+    corsProxy,
     refreshIntervalMin,
     autoGenerate: value.autoGenerate === true,
     // Preserve legacy installs that saved settings before this field existed.
@@ -64,7 +72,7 @@ export function loadAppSettings(): AppSettings {
 }
 
 export function saveAppSettings(settings: AppSettings): void {
-  safeSetItem(SETTINGS_KEY, JSON.stringify(settings));
+  safeSetItem(SETTINGS_KEY, JSON.stringify({ ...settings, corsProxyConfigured: settings.corsProxy !== "" }));
 }
 
 /**

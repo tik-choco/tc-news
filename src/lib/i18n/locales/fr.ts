@@ -251,7 +251,7 @@ export const fr: Messages = {
     roomIdHint: "L'ID de salon mistlib utilisé pour l'envoi/réception d'articles et la connexion avec tc-chat.",
     corsProxy: "Proxy CORS",
     corsProxyHint:
-      "Relais pour les flux qui ne peuvent pas être récupérés directement. L'URL du flux est ajoutée à la fin.",
+      "Relais pour les flux et les pages d'articles qui ne peuvent pas être récupérés directement. S'il est défini, les URL des flux et des articles sont envoyées à ce relais. Vérifiez vous-même les conditions d'utilisation du service.",
     refreshInterval: "Intervalle d'actualisation automatique (minutes, 0 pour désactiver)",
     autoGenerate: "Générer automatiquement un article dès que 3 nouveaux éléments ou plus sont accumulés",
     programRuby: "Ajouter le furigana (ruby) aux scripts des programmes",

@@ -28,7 +28,8 @@ const ja = {
   roomId: "共有ルームID",
   roomIdHint: "記事の送受信とtc-chat連携に使うmistlibのルームIDです。",
   corsProxy: "CORSプロキシ",
-  corsProxyHint: "直接取得できないフィード用の中継先です。フィードURLを末尾に付けて呼び出します。",
+  corsProxyHint:
+    "直接取得できないフィードや記事ページ用の中継先です。指定すると、フィードや記事のURLがこの中継先に送られます。中継サービスの利用条件はご自身で確認してください。",
   refreshInterval: "自動更新間隔(分・0で無効)",
   autoGenerate: "新着が3件以上たまったら自動で記事を生成する",
   programRuby: "番組の台本にルビを振る",
@@ -162,7 +163,8 @@ const en: typeof ja = {
   roomId: "Shared room ID",
   roomIdHint: "The mistlib room ID used to send/receive articles and connect with tc-chat.",
   corsProxy: "CORS proxy",
-  corsProxyHint: "Relay for feeds that can't be fetched directly. The feed URL is appended to it.",
+  corsProxyHint:
+    "Relay for feeds and article pages that can't be fetched directly. When set, feed and article URLs are sent to this relay. Check the relay service's terms of use yourself.",
   refreshInterval: "Auto-refresh interval (minutes, 0 to disable)",
   autoGenerate: "Automatically generate an article once 3+ new items have arrived",
   programRuby: "Add furigana (ruby) to program scripts",

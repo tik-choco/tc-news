@@ -247,7 +247,8 @@ export const ko: Messages = {
     roomId: "공유 룸 ID",
     roomIdHint: "기사 송수신과 tc-chat 연동에 사용되는 mistlib 룸 ID입니다.",
     corsProxy: "CORS 프록시",
-    corsProxyHint: "직접 가져올 수 없는 피드를 위한 중계 주소입니다. 피드 URL을 끝에 붙여 호출합니다.",
+    corsProxyHint:
+      "직접 가져올 수 없는 피드와 기사 페이지를 위한 중계 주소입니다. 지정하면 피드와 기사의 URL이 이 중계 주소로 전송됩니다. 중계 서비스의 이용 조건은 직접 확인하세요.",
     refreshInterval: "자동 새로고침 간격(분, 0이면 비활성화)",
     autoGenerate: "새 항목이 3건 이상 쌓이면 자동으로 기사를 생성합니다",
     programRuby: "프로그램 대본에 후리가나(루비)를 답니다",

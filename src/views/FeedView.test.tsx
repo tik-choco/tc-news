@@ -43,6 +43,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe("starter feeds on Home", () => {
@@ -71,12 +72,11 @@ describe("starter feeds on Home", () => {
     expect(withFeed.queryByRole("button", { name: addLabel })).toBeNull();
   });
 
-  it("registers each feed once, shows loading, and retries collection after proxy failure", async () => {
-    let proxyAvailable = false;
-    const proxy = DEFAULT_APP_SETTINGS.corsProxy;
+  it("registers each feed once, shows loading, and retries collection through the configured proxy", async () => {
+    vi.stubEnv("DEV", false);
+    const proxy = "https://proxy.example.com/?url=";
     const fetchMock = vi.fn(async (url: string) => {
       if (!url.startsWith(proxy)) throw new TypeError("Direct fetch blocked");
-      if (!proxyAvailable) return new Response("", { status: 401 });
       const source = loadFeeds().find((feed) => proxy + encodeURIComponent(feed.url) === url);
       if (!source) throw new Error("Unexpected feed URL");
       return new Response(
@@ -97,13 +97,14 @@ describe("starter feeds on Home", () => {
     expect(view.getByRole("status").textContent).toContain("ニュースを取得しています");
     const retry = await view.findByRole("button", { name: "再試行" });
     expect(view.getByRole("status").textContent).toContain("ニュースサイトに接続できませんでした");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(registered.map((feed) => feed.url));
+
+    view.rerender(<FeedView {...props} settings={{ ...props.settings, corsProxy: proxy }} />);
+    fireEvent.click(retry);
+    for (const feed of registered) await view.findByText(`Headline from ${feed.label}`);
     for (const feed of registered) {
       expect(fetchMock).toHaveBeenCalledWith(proxy + encodeURIComponent(feed.url), expect.anything());
     }
-
-    proxyAvailable = true;
-    fireEvent.click(retry);
-    for (const feed of registered) await view.findByText(`Headline from ${feed.label}`);
     expect(view.queryByRole("button", { name: "再試行" })).toBeNull();
     expect(loadFeeds()).toEqual(registered);
 

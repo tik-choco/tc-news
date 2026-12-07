@@ -43,7 +43,7 @@ The mistlib engine (`@tik-choco/mistlib`) and JS wrapper (`@tik-choco/mistlib-we
 
 LLM providers are configured in the settings screen (base URL / API key / model). API keys are stored only in the browser's localStorage and never enter the repository.
 
-In the tik-choco workspace, run `just dev tc-news` from the parent directory and open `http://localhost:8180/tc-news/`. RSS feeds, article full text, and link previews automatically use the workspace proxy's same-origin `/__cors/` relay after identifying it via `/__dev__/status`. This avoids browser CORS restrictions without relying on a public proxy during development. Standalone Vite and production builds retain direct fetches with the configured CORS proxy as a fallback. That external service must be available and correctly configured; for example, a `401` response from `corsproxy.io` requires a valid API key. Reload the page after changing the development setup to clear cached fetch failures.
+In the tik-choco workspace, run `just dev tc-news` from the parent directory and open `http://localhost:8180/tc-news/`. RSS feeds, article full text, and link previews automatically use the workspace proxy's same-origin `/__cors/` relay after identifying it via `/__dev__/status`. This avoids browser CORS restrictions without relying on a public proxy during development. Standalone Vite and production builds fetch directly. No CORS proxy is set by default; if you enter one in Settings, it is used as a fallback and receives the feed and article URLs. Check that service's terms of use and make sure it is available and correctly configured. Reload the page after changing the development setup to clear cached fetch failures.
 
 ## Deployment
 

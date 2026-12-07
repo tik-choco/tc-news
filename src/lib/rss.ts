@@ -3,9 +3,7 @@
 // dependency list (and bundle size) small.
 import type { FeedItem, FeedSource } from "../types";
 import { tGlobal } from "./i18n";
-import { DEFAULT_APP_SETTINGS } from "./appSettings";
 import { fetchLocalRelayText, fetchText } from "./externalHtml";
-import { isStarterFeed } from "./starterFeeds";
 
 const MAX_SUMMARY_LENGTH = 500;
 
@@ -344,11 +342,6 @@ export class FeedFetchError extends Error {
   }
 }
 
-// The extra relay only receives the exact public preset URLs, and only with
-// the default proxy selected. Custom feed URLs can contain private tokens.
-const STARTER_PROXY = "https://api.allorigins.win/raw?url=";
-const STARTER_PROXY_TIMEOUT_MS = 6_000;
-
 /** Try each available route until one returns RSS or Atom. */
 async function fetchFeedDocument(url: string, corsProxy: string): Promise<Document> {
   const failures: FeedFetchError[] = [];
@@ -359,17 +352,13 @@ async function fetchFeedDocument(url: string, corsProxy: string): Promise<Docume
     failures.push(new FeedFetchError("Response is not an RSS or Atom feed", "format"));
   }
 
-  const encodedUrl = encodeURIComponent(url);
-  const routes: { url: string; timeout?: number }[] = [{ url }];
-  if (corsProxy) routes.push({ url: corsProxy + encodedUrl });
-  if (corsProxy === DEFAULT_APP_SETTINGS.corsProxy && isStarterFeed(url)) {
-    routes.push({ url: STARTER_PROXY + encodedUrl, timeout: STARTER_PROXY_TIMEOUT_MS });
-  }
+  const routes = [url];
+  if (corsProxy) routes.push(corsProxy + encodeURIComponent(url));
 
   for (const route of routes) {
     if (globalThis.navigator?.onLine === false) throw new FeedFetchError("Offline", "offline");
     try {
-      const doc = readFeedDocument(await fetchText(route.url, route.timeout));
+      const doc = readFeedDocument(await fetchText(route));
       if (doc) return doc;
       failures.push(new FeedFetchError("Response is not an RSS or Atom feed", "format"));
     } catch (error) {
