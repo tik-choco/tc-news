@@ -180,7 +180,7 @@ describe.each([
     localStorage.setItem("tc-news:onboarding-done", "1");
     const view = render(<LocaleProvider><App /></LocaleProvider>);
 
-    await view.findByRole("button", { name: "Add BBC News" });
+    await view.findByRole("button", { name: "Add DW News" });
     const { violations } = await axe.run(view.container, {
       rules: { "color-contrast": { enabled: false } },
     });

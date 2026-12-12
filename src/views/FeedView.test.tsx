@@ -91,8 +91,8 @@ describe("starter feeds on Home", () => {
     fireEvent.click(add);
     fireEvent.click(add);
     const registered = loadFeeds();
-    expect(registered).toHaveLength(3);
-    expect(new Set(registered.map((feed) => feed.url)).size).toBe(3);
+    expect(registered).toHaveLength(2);
+    expect(new Set(registered.map((feed) => feed.url)).size).toBe(2);
     expect(view.queryByRole("button", { name: addLabel })).toBeNull();
     expect(view.getByRole("status").textContent).toContain("ニュースを取得しています");
     const retry = await view.findByRole("button", { name: "再試行" });
@@ -116,6 +116,44 @@ describe("starter feeds on Home", () => {
   });
 });
 
+describe("sources the browser cannot load directly", () => {
+  const blocked = STARTER_FEEDS.filter((feed) => !feed.direct);
+
+  it("links to their sites instead of offering feeds that would fail", () => {
+    const view = render(<FeedView {...props} />);
+    for (const { labels, site } of blocked) {
+      expect(view.queryByRole("button", { name: `${labels.ja}を追加` })).toBeNull();
+      const link = view.getByRole("link", { name: labels.ja });
+      expect(link.getAttribute("href")).toBe(site);
+      expect(link.getAttribute("target")).toBe("_blank");
+    }
+  });
+
+  it("offers them as feeds once the reader configures a proxy", () => {
+    const view = render(<FeedView {...props} settings={{ ...props.settings, corsProxy: "https://proxy.example.com/?url=" }} />);
+    for (const { labels } of blocked) {
+      expect(view.getByRole("button", { name: `${labels.ja}を追加` })).toBeTruthy();
+      expect(view.queryByRole("link", { name: labels.ja })).toBeNull();
+    }
+  });
+
+  it("gives an existing subscriber the site link and a source that works", async () => {
+    const [dw] = STARTER_FEEDS;
+    const nhk = blocked[0];
+    saveFeeds([{ id: "nhk", url: nhk.url, label: "NHK", enabled: true, addedAt: 0 }]);
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url !== dw.url) throw new TypeError("Failed to fetch");
+      return new Response(`<rss><channel><item><title>Headline from DW</title><guid>dw-1</guid><link>${dw.site}</link></item></channel></rss>`);
+    }));
+    const view = render(<FeedView {...props} />);
+    const link = await view.findByRole("link", { name: nhk.labels.ja });
+    expect(link.getAttribute("href")).toBe(nhk.site);
+
+    fireEvent.click(within(view.container.querySelector(".feed-main")!).getByRole("button", { name: "DWニュース（英語）を追加" }));
+    await view.findByText("Headline from DW");
+  });
+});
+
 describe("when starter feeds fail to load", () => {
   const startStarterFeeds = async (view: ReturnType<typeof render>, name = addLabel) => {
     const add = view.getByRole("button", { name });
@@ -124,15 +162,15 @@ describe("when starter feeds fail to load", () => {
   };
 
   it("explains why and keeps retry, the sample article and other sources within reach", async () => {
-    const [nhk, bbc] = STARTER_FEEDS;
+    const [dw, nasa] = STARTER_FEEDS;
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      if (url !== bbc.url) throw new TypeError("Failed to fetch");
+      if (url !== nasa.url) throw new TypeError("Failed to fetch");
       return new Response(
-        `<rss><channel><item><title>Headline from BBC</title><guid>bbc-1</guid><link>${bbc.url}</link></item></channel></rss>`,
+        `<rss><channel><item><title>Headline from NASA</title><guid>nasa-1</guid><link>${nasa.url}</link></item></channel></rss>`,
       );
     }));
     const view = render(<FeedView {...props} />);
-    await startStarterFeeds(view, "NHKニュースを追加");
+    await startStarterFeeds(view, "DWニュース（英語）を追加");
 
     await view.findByRole("button", { name: "再試行" });
     expect(view.getByRole("status").textContent).toBe("ニュースサイトに接続できませんでした。");
@@ -150,9 +188,9 @@ describe("when starter feeds fail to load", () => {
     const field = view.getByPlaceholderText("フィードURL(https://...)");
     await waitFor(() => expect(document.activeElement).toBe(field));
     const manager = within(view.getByRole("complementary"));
-    fireEvent.click(manager.getByRole("button", { name: "BBCニュースを追加" }));
-    await view.findByText("Headline from BBC");
-    expect(loadFeeds().map((feed) => feed.url)).toEqual([nhk.url, bbc.url]);
+    fireEvent.click(manager.getByRole("button", { name: "NASA（英語）を追加" }));
+    await view.findByText("Headline from NASA");
+    expect(loadFeeds().map((feed) => feed.url)).toEqual([dw.url, nasa.url]);
   });
 
   it("keeps the options after a reload where every feed fails again", async () => {
@@ -180,10 +218,10 @@ describe("when starter feeds fail to load", () => {
   });
 
   it("shows the stories that did load and names the sources that did not", async () => {
-    const [, bbc] = STARTER_FEEDS;
+    const [, nasa] = STARTER_FEEDS;
     const customUrl = "https://example.test/rss.xml";
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-      const name = url === bbc.url ? "BBC" : url === customUrl ? "Custom source" : null;
+      const name = url === nasa.url ? "NASA" : url === customUrl ? "Custom source" : null;
       if (!name) throw new TypeError("Failed to fetch");
       return new Response(`<rss><channel><title>${name}</title>
         <item><title>Headline from ${name}</title><guid>${url}</guid><link>${url}</link></item>
@@ -192,11 +230,10 @@ describe("when starter feeds fail to load", () => {
     const view = render(<FeedView {...props} />);
     await startStarterFeeds(view);
 
-    await view.findByText("Headline from BBC");
+    await view.findByText("Headline from NASA");
     const status = await view.findByText(/は取得できませんでした/);
-    expect(status.textContent).toContain("NHKニュース");
-    expect(status.textContent).toContain("ガーディアン");
-    expect(status.textContent).not.toContain("BBCニュース");
+    expect(status.textContent).toContain("DWニュース");
+    expect(status.textContent).not.toContain("NASA");
     expect(view.getByRole("button", { name: "再試行" })).toBeTruthy();
     expect(view.getByRole("button", { name: "サンプル記事を読む" })).toBeTruthy();
     fireEvent.click(view.getByRole("button", { name: "別のニュースソースを選ぶ" }));
@@ -205,13 +242,13 @@ describe("when starter feeds fail to load", () => {
     fireEvent.input(field, { target: { value: customUrl } });
     fireEvent.click(within(view.getByRole("complementary")).getByRole("button", { name: "追加" }));
     await view.findByText("Headline from Custom source");
-    expect(view.getByText("Headline from BBC")).toBeTruthy();
+    expect(view.getByText("Headline from NASA")).toBeTruthy();
   });
 
   it("treats a valid starter feed with no stories as caught up", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("<rss><channel><title>News</title></channel></rss>")));
     const view = render(<FeedView {...props} />);
-    await startStarterFeeds(view, "NHKニュースを追加");
+    await startStarterFeeds(view, "DWニュース（英語）を追加");
 
     await waitFor(() => expect(view.queryByRole("status")).toBeNull());
     expect(view.queryByRole("button", { name: "再試行" })).toBeNull();

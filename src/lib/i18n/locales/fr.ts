@@ -82,6 +82,7 @@ export const fr: Messages = {
     starterPartial: "Impossible de charger les actualités de {sources}.",
     starterOtherSources: "Choisir une autre source d’actualités",
     starterRetry: "Réessayer",
+    starterSites: "Lire sur le site du média :",
     homeStartReading: "Lisez les articles partagés sans configuration. Ouvrez un article qui vous intéresse.",
     homeArticlesEmpty:
       "Ajoutez vos sources d'actualités pour lire leurs nouveautés ou les transformer en articles avec l'IA.",

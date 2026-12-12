@@ -103,9 +103,9 @@ const sampleLabels = new Map([
 ]);
 
 const starterLabels = {
-  ja: ["NHKニュースを追加", "BBCニュースを追加", "ガーディアンを追加"],
-  en: ["Add NHK News", "Add BBC News", "Add The Guardian"],
-  zh: ["添加NHK 新闻", "添加BBC 新闻", "添加卫报"],
+  ja: ["DWニュース（英語）を追加", "NASA（英語）を追加"],
+  en: ["Add DW News", "Add NASA"],
+  zh: ["添加德国之声（英语）", "添加NASA（英语）"],
 };
 
 describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messages) => {
@@ -174,7 +174,7 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
   });
 
   it.each([false, true])("adds one starter feed from Home (received articles: %s)", async (hasReceived) => {
-    const url = "https://feeds.bbci.co.uk/news/rss.xml";
+    const url = "https://www.nasa.gov/feed/";
     const fetch = vi.fn(async (requestedUrl: string) => {
       if (requestedUrl !== url) throw new Error("Unexpected URL");
       return new Response(
@@ -187,11 +187,11 @@ describe.each(Object.entries({ ja, en, zh }))("%s empty states", (locale, messag
     const actions = within(view.container.querySelector(hasReceived ? ".feed-inbox .empty-state-action" : ".feed-starter-actions")!);
     const labels = starterLabels[locale as keyof typeof starterLabels];
     const buttons = labels.map((label) => actions.getByRole("button", { name: label }));
-    const bbc = buttons[1] as HTMLButtonElement;
-    await waitFor(() => expect(bbc.disabled).toBe(false));
+    const nasa = buttons[1] as HTMLButtonElement;
+    await waitFor(() => expect(nasa.disabled).toBe(false));
     expect(loadFeeds()).toHaveLength(0);
 
-    fireEvent.click(bbc);
+    fireEvent.click(nasa);
 
     expect(loadFeeds()).toEqual([expect.objectContaining({ url, enabled: true })]);
     for (const label of labels) expect(view.queryByRole("button", { name: label })).toBeNull();

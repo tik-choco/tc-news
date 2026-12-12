@@ -144,3 +144,18 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+.feed-starter-sites,
+.feed-starter .feed-starter-sites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+
+.feed-starter-sites a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

@@ -80,6 +80,7 @@ export const zh: Messages = {
     starterPartial: "无法获取{sources}。",
     starterOtherSources: "选择其他新闻来源",
     starterRetry: "重试",
+    starterSites: "在来源网站阅读：",
     homeStartReading: "无需设置即可阅读共享文章。打开你感兴趣的文章看看吧。",
     homeArticlesEmpty: "添加自己的新闻来源后，即可阅读最新消息，或用 AI 将其整理成文章。",
     briefingGenerate: "生成今日简报",

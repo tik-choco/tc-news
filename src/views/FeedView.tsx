@@ -17,7 +17,7 @@ import { setArticleRead } from "../lib/articleReadState";
 // アイテム群を複数記事に振り分けて並列生成する。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
-import { Radio } from "lucide-preact";
+import { ExternalLink, Radio } from "lucide-preact";
 import type { AppSettings, FeedItem, NewsArticle, RadioProgram } from "../types";
 import { useLastHomeVisit } from "../hooks/useLastHomeVisit";
 import { useFeeds } from "../hooks/useFeeds";
@@ -509,12 +509,16 @@ export function FeedView(props: {
       ? [t("feed.starterPartial", { sources: failedSourceNames }), failureReason].filter(Boolean).join(" ")
       : failureReason || t("feed.starterFailed");
   const showStarterHeadlines = startedStarterCollection && items.length > 0 && noArticles;
-  const starterFeeds = STARTER_FEEDS.map(({ url, labels }) => ({
-    url,
+  const recommendedSources = STARTER_FEEDS.map(({ labels, ...source }) => ({
+    ...source,
     label: locale === "ja" || locale === "zh" ? labels[locale] : labels.en,
   }));
+  // Only offer to add feeds this browser can load; link to the others' own sites.
+  const starterFeeds = recommendedSources.filter((source) => source.direct || settings.corsProxy);
+  const linkOnlySources = recommendedSources.filter((source) => !starterFeeds.includes(source));
+  const failedStarterSources = recommendedSources.filter((source) => failedFeeds.some((feed) => feed.url === source.url));
   function startFeeds(sources: typeof starterFeeds) {
-    if (addStarterFeeds(sources)) setStartedStarterCollection(true);
+    if (addStarterFeeds(sources.map(({ url, label }) => ({ url, label })))) setStartedStarterCollection(true);
   }
 
   const availableStarterFeeds = starterFeeds.filter((source) => !feeds.some((feed) => feed.url === source.url));
@@ -524,6 +528,16 @@ export function FeedView(props: {
       {t("feed.starterAddSource", { source: source.label })}
     </button>
   ));
+  const publisherLinks = (sources: typeof starterFeeds) => sources.length > 0 ? (
+    <p class="feed-starter-sites">
+      <span>{t("feed.starterSites")}</span>
+      {sources.map((source) => (
+        <a key={source.url} href={source.site} target="_blank" rel="noopener noreferrer">
+          {source.label} <ExternalLink size={14} aria-hidden="true" />
+        </a>
+      ))}
+    </p>
+  ) : null;
   const sampleAction = (
     <button ref={sampleButton} type="button" class="btn btn-ghost" onClick={() => setShowSample(true)}>
       {t("onboarding.readSample")}
@@ -600,6 +614,7 @@ export function FeedView(props: {
               {starterFeedActions(starterFeeds, true)}
               {sampleAction}
             </div>
+            {publisherLinks(linkOnlySources)}
           </div>
         ) : null}
 
@@ -607,15 +622,19 @@ export function FeedView(props: {
           <div class="feed-starter">
             <p role="status">{feedStatus}</p>
             {showFeedFailure ? (
-              <div class="feed-starter-actions">
-                <button type="button" class="btn btn-primary" disabled={refreshing} onClick={handleRefreshAll}>
-                  {t("feed.starterRetry")}
-                </button>
-                {sampleAction}
-                <button type="button" class="btn btn-ghost" onClick={openFeedManager}>
-                  {t("feed.starterOtherSources")}
-                </button>
-              </div>
+              <>
+                <div class="feed-starter-actions">
+                  <button type="button" class="btn btn-primary" disabled={refreshing} onClick={handleRefreshAll}>
+                    {t("feed.starterRetry")}
+                  </button>
+                  {items.length === 0 ? starterFeedActions(availableStarterFeeds) : null}
+                  {sampleAction}
+                  <button type="button" class="btn btn-ghost" onClick={openFeedManager}>
+                    {t("feed.starterOtherSources")}
+                  </button>
+                </div>
+                {publisherLinks(failedStarterSources)}
+              </>
             ) : null}
           </div>
         ) : null}
@@ -676,7 +695,7 @@ export function FeedView(props: {
             recommendationState={recommendationState}
             trackImpressions={!openItem && !openArticleRecord}
             onManageFeeds={openFeedManager}
-            noFeedsAction={<>{starterFeedActions(starterFeeds, true)}{sampleAction}</>}
+            noFeedsAction={<>{starterFeedActions(starterFeeds, true)}{sampleAction}{publisherLinks(linkOnlySources)}</>}
             onRefresh={handleRefreshAll}
           />
         ) : null}

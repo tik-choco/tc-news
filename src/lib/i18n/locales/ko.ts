@@ -80,6 +80,7 @@ export const ko: Messages = {
     starterPartial: "{sources}의 뉴스를 가져오지 못했습니다.",
     starterOtherSources: "다른 뉴스 출처 선택",
     starterRetry: "다시 시도",
+    starterSites: "뉴스 출처 사이트에서 읽기:",
     homeStartReading: "공유된 기사는 설정 없이 읽을 수 있습니다. 관심 있는 기사를 열어 보세요.",
     homeArticlesEmpty:
       "원하는 뉴스 출처를 등록하면 새 소식을 읽거나 AI로 기사를 정리할 수 있습니다.",
